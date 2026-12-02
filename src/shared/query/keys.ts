@@ -54,16 +54,19 @@ export const queryKeys = {
       order: (orderId: string) => [...all, 'orders', orderId] as const,
       profile: () => [...all, 'profile'] as const,
       wallets: () => [...all, 'wallets'] as const,
+      walletConnection: () => [...all, 'wallet-connection'] as const,
     }
   },
 }
 
 /**
  * Guest cart lives in localStorage, not in the Query cache; it gets merged into the
- * server cart on login (phase 5). Kept here so storage keys are scoped like query keys.
+ * server cart on login. Kept here so storage keys are scoped like query keys.
  */
 export const storageKeys = {
   guestCart: 'kurio:guest:cart',
+  /** Other data of this device's visitor (coupon, pending merge…). */
+  guest: (name: string) => `kurio:guest:${name}`,
   /** Prefix of every user's private storage. */
   userPrefix: 'kurio:user:',
   /** Private, per-user storage (e.g. pending Idempotency-Key). Cleared on logout. */

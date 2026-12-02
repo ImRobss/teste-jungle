@@ -4,7 +4,7 @@ import { ShoppingCart } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 
 interface CartLinkProps {
-  /** Item count from the cart query (phase 5). Hidden while unknown or zero. */
+  /** Units in the cart. Hidden while unknown or zero. */
   count?: number | undefined
   className?: string
 }

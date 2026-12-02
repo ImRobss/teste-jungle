@@ -35,7 +35,8 @@ export function useAddToCart() {
       saveCart(qc, session, CartSchema.parse(res.data))
     },
     onSuccess: async () => {
-      if (userId) await qc.invalidateQueries({ queryKey: queryKeys.user(userId).quotes() })
+      // Also the cart: a read that started before this answer may land after it.
+      if (userId) await qc.invalidateQueries({ queryKey: queryKeys.user(userId).cart() })
     },
     onError: (_error, { line }) =>
       // Over stock: show the current availability.

@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { PagePlaceholder } from '@/shared/layout/page-placeholder'
+import { CartPage } from '@/features/cart/components/cart-page'
 
 export const Route = createFileRoute('/carrinho')({
   head: () => ({ meta: [{ title: 'Carrinho de NFTs · Kurio' }] }),
-  component: () => <PagePlaceholder title="Carrinho de NFTs" phase="fase 5" />,
+  component: CartPage,
 })

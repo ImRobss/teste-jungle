@@ -21,7 +21,7 @@ const navItemClass = cn(
  * 1px divider. The menu is vertically centered with the logo (fixes a known Figma
  * misalignment, see FIGMA.md). Below `lg` the menu moves into <MobileDrawer>.
  */
-export function SiteHeader() {
+export function SiteHeader({ cartCount }: { cartCount?: number | undefined }) {
   return (
     <header className="sticky top-0 z-40 bg-background/90 backdrop-blur supports-backdrop-filter:bg-background/75">
       <div className="container-page">
@@ -68,7 +68,7 @@ export function SiteHeader() {
             >
               <Search className="size-6" aria-hidden="true" strokeWidth={1.75} />
             </Link>
-            <CartLink />
+            <CartLink count={cartCount} />
             <AccountLink className="hidden h-[34px] px-3 text-base lg:inline-flex" />
             <MobileDrawer />
           </div>
