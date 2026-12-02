@@ -132,7 +132,10 @@ A Fase 4 antecipou só a base que os favoritos exigem (`src/shared/session`): to
 `localStorage`, header `Authorization` no `apiClient`, `GET /auth/session` como query e socket
 autenticado. Qualquer 401 revalida a sessão (`src/app/query-client.ts`); se ela acabou, o token
 e todo o cache sob `['user']` são descartados. `/favoritos` usa `beforeLoad` e volta para
-`/login?redirect=…`. Formulários de login/cadastro e logout são da Fase 3.
+`/login?redirect=…`. Falha de rede ou 5xx ao verificar a sessão não vira "visitante": o token fica e um aviso
+oferece nova tentativa. Resposta de uma sessão anterior é descartada (401 tardio, carrinho).
+Pendências da Fase 3: formulários e logout; login e logout precisam atualizar a query `session`
+na hora, porque o guard lê o cache; e um listener de `storage` para troca de token em outra aba.
 
 ## Dinheiro
 
@@ -158,6 +161,9 @@ Testes unitários: `pnpm test:unit`.
   ajusta a tela. Se a edição escolhida esgota, a tela avisa e trava a compra.
 - **Comprar** adiciona ao carrinho e vai para `/carrinho`. Visitante: só referências (NFT, edição,
   quantidade) em `localStorage`; o merge no login é da Fase 5.
+
+- **Faixa de preço**: o slider anda em centésimos de ETH (mínimo arredondado para baixo, máximo
+  para cima); o valor aplicado segue como string decimal. Faixa invertida na URL é descartada.
 
 ## Carrinho, cotação e checkout _(fases 5–6)_
 
