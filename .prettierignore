@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+dist
+src/routeTree.gen.ts
+playwright-report
+test-results
+.lighthouseci
+lighthouse/reports
+docs/figma
+public
