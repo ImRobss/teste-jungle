@@ -300,18 +300,26 @@ export const scenarios = {
   list: () => SCENARIOS.map(({ name, label, description }) => ({ name, label, description })),
   current: () => runtime.scenario,
 
-  /** Reads ?scenario= (persisting it) or localStorage. */
+  /**
+   * Reads ?scenario= (persisting it) or localStorage. Only a fresh navigation to ?scenario=
+   * runs the activation side effect: a reload or a persisted scenario must not repeat it
+   * (e.g. expire the session the user just created).
+   */
   init(activate: (scenario: Scenario) => void) {
     onActivate = activate
-    let name: string | null = null
+    const fromUrl = byName(new URL(window.location.href).searchParams.get('scenario'))
+    let persisted: Scenario | undefined
     try {
-      name = new URL(window.location.href).searchParams.get('scenario')
-      if (name && byName(name)) localStorage.setItem(SCENARIO_STORAGE_KEY, name)
-      else name = localStorage.getItem(SCENARIO_STORAGE_KEY)
+      if (fromUrl) localStorage.setItem(SCENARIO_STORAGE_KEY, fromUrl.name)
+      else persisted = byName(localStorage.getItem(SCENARIO_STORAGE_KEY))
     } catch {
-      name = null
+      // Storage blocked: the URL scenario still applies to this page load.
     }
-    runtime = fresh(byName(name) ?? DEFAULT_SCENARIO)
+    runtime = fresh(fromUrl ?? persisted ?? DEFAULT_SCENARIO)
+    const navigation = performance
+      .getEntriesByType('navigation')
+      .find((entry) => entry instanceof PerformanceNavigationTiming)
+    if (fromUrl && navigation?.type === 'navigate') activate(fromUrl)
   },
 
   set(name: string) {

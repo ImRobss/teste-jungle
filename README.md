@@ -49,27 +49,27 @@ O MSW simula a API REST e o Socket.IO no browser, com estado persistido em `loca
   catálogo, usuários, carrinhos, pedidos e sessões).
 - **Esconder o painel**: `?devtools=0` (volta com `?devtools=1`).
 
-| Cenário                  | O que acontece                                                                          |
-| ------------------------ | --------------------------------------------------------------------------------------- |
-| `default`                | Respostas rápidas (80–350 ms, seed fixa), pagamento confirmado em ~2,5 s                |
-| `empty`                  | Catálogo sem resultados                                                                 |
-| `slow`                   | Latência fixa de 2,5 s (skeletons)                                                      |
-| `variable-latency`       | 200 ms a 3 s, sequência determinística                                                  |
-| `out-of-order`           | Catálogo: requisições pares lentas, ímpares rápidas (respostas fora de ordem)           |
-| `offline`                | Toda requisição REST falha na rede                                                      |
-| `catalog-error`          | `GET /nfts` falha 2× com 503 e depois funciona (retry)                                  |
-| `server-error`           | 503 em todas as rotas                                                                   |
-| `detail-not-found`       | `GET /nfts/:id` sempre 404                                                              |
-| `favorites-fail`         | Favoritar/desfavoritar retorna 503 (rollback do update otimista)                        |
-| `session-expired`        | Expira as sessões ativas ao ativar pelo painel ou `window.__mock` (pela URL não expira) |
-| `unauthorized`           | 401 nas rotas privadas                                                                  |
-| `forbidden`              | 403 nas rotas privadas                                                                  |
-| `register-conflict`      | Cadastro retorna 409 `EMAIL_TAKEN` (cadastrar um e-mail existente também gera)          |
-| `checkout-price-changed` | Ao confirmar, o preço do 1º item sobe 10% (`nft.updated`) e o pedido volta 409          |
-| `checkout-sold-out`      | Ao confirmar, a edição do 1º item esgota (`nft.updated`) e o pedido volta 409           |
-| `order-timeout`          | 1ª tentativa cria o pedido e derruba a conexão; reenvio com a mesma chave o recupera    |
-| `payment-rejected`       | O pedido termina recusado                                                               |
-| `payment-pending`        | O pedido fica pendente até `window.__mock.settleOrder(id, 'confirm' \| 'reject')`       |
+| Cenário                  | O que acontece                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------ |
+| `default`                | Respostas rápidas (80–350 ms, seed fixa), pagamento confirmado em ~2,5 s             |
+| `empty`                  | Catálogo sem resultados                                                              |
+| `slow`                   | Latência fixa de 2,5 s (skeletons)                                                   |
+| `variable-latency`       | 200 ms a 3 s, sequência determinística                                               |
+| `out-of-order`           | Catálogo: requisições pares lentas, ímpares rápidas (respostas fora de ordem)        |
+| `offline`                | Toda requisição REST falha na rede                                                   |
+| `catalog-error`          | `GET /nfts` falha 2× com 503 e depois funciona (retry)                               |
+| `server-error`           | 503 em todas as rotas                                                                |
+| `detail-not-found`       | `GET /nfts/:id` sempre 404                                                           |
+| `favorites-fail`         | Favoritar/desfavoritar retorna 503 (rollback do update otimista)                     |
+| `session-expired`        | Expira as sessões ativas ao ativar (401 `SESSION_EXPIRED`); o refresh não repete     |
+| `unauthorized`           | 401 nas rotas privadas                                                               |
+| `forbidden`              | 403 nas rotas privadas                                                               |
+| `register-conflict`      | Cadastro retorna 409 `EMAIL_TAKEN` (cadastrar um e-mail existente também gera)       |
+| `checkout-price-changed` | Ao confirmar, o preço do 1º item sobe 10% (`nft.updated`) e o pedido volta 409       |
+| `checkout-sold-out`      | Ao confirmar, a edição do 1º item esgota (`nft.updated`) e o pedido volta 409        |
+| `order-timeout`          | 1ª tentativa cria o pedido e derruba a conexão; reenvio com a mesma chave o recupera |
+| `payment-rejected`       | O pedido termina recusado                                                            |
+| `payment-pending`        | O pedido fica pendente até `window.__mock.settleOrder(id, 'confirm' \| 'reject')`    |
 
 Outros controles (`window.__mock`): `updateNft(id, { price, editions })` (emite
 `nft.updated`), `emitDuplicate()`, `emitStale(id)`, `dropConnection()` / `restoreConnection()`,

@@ -322,4 +322,23 @@ test.describe('contrato da API mock (MSW)', () => {
     expect(retry.status).toBe(200)
     expect(retry.body.id).toMatch(/^ord_/)
   })
+
+  test('cenário session-expired pela URL expira uma vez e não repete no refresh @desktop', async ({
+    page,
+    mock: _mock,
+  }) => {
+    const ready = () => page.waitForFunction(() => window.__mock?.ready === true)
+    const before = await login(page)
+
+    await page.goto('/?scenario=session-expired')
+    await ready()
+    const expired = await api(page, 'GET', '/auth/session', { token: before.token })
+    expect(expired.status).toBe(401)
+    expect(expired.body).toMatchObject({ code: 'SESSION_EXPIRED' })
+
+    const after = await login(page)
+    await page.reload()
+    await ready()
+    expect((await api(page, 'GET', '/auth/session', { token: after.token })).status).toBe(200)
+  })
 })
