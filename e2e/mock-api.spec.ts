@@ -57,7 +57,7 @@ test.describe('contrato da API mock (MSW)', () => {
   // A screen that makes no catalog request: scenarios that count requests (503 twice, timeout
   // once) are consumed only by the calls of the test.
   test.beforeEach(async ({ page, mock: _mock }) => {
-    await page.goto('/carrinho')
+    await page.goto('/rota-inexistente')
     await page.waitForFunction(() => window.__mock?.ready === true)
   })
 
