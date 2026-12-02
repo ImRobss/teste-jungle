@@ -7,6 +7,7 @@ import {
   apiPaths,
   CartSchema,
   IDEMPOTENCY_HEADER,
+  LineRefSchema,
   MergeCartResponseSchema,
   QuoteSchema,
   type Cart,
@@ -26,25 +27,34 @@ async function getCart(signal: AbortSignal): Promise<Cart> {
 
 const PendingMergeSchema = z.object({ key: z.string(), userId: z.string(), items: z.string() })
 
-/** The same visitor cart and user always get the same key, even after a lost response. */
-function mergeKeyFor(userId: string, lines: LineRef[]): string {
+/**
+ * What to send, and its key. A batch whose response was lost is replayed as it was, with the same
+ * key: the API may have applied it, and items added since then go in a batch of their own.
+ */
+function mergeBatch(userId: string, lines: LineRef[]): { key: string; lines: LineRef[] } {
   const storageKey = storageKeys.guest('merge')
   const items = JSON.stringify(lines)
   const pending = PendingMergeSchema.safeParse(parseJson(readStored(storageKey)))
-  if (pending.success && pending.data.userId === userId && pending.data.items === items) {
-    return pending.data.key
+  if (pending.success && pending.data.userId === userId) {
+    const sent = z.array(LineRefSchema).safeParse(parseJson(pending.data.items))
+    const current = new Map(lines.map((l) => [lineKey(l), l.quantity]))
+    // The visitor removed something meanwhile: the old batch no longer says what they want.
+    if (sent.success && sent.data.every((l) => (current.get(lineKey(l)) ?? 0) >= l.quantity)) {
+      return { key: pending.data.key, lines: sent.data }
+    }
   }
   const key = crypto.randomUUID()
   writeStored(storageKey, JSON.stringify({ key, userId, items }))
-  return key
+  return { key, lines }
 }
 
-async function mergeGuestCart(userId: string, lines: LineRef[]): Promise<Cart> {
+async function mergeGuestCart(userId: string, guestLines: LineRef[]): Promise<Cart> {
+  const { key, lines } = mergeBatch(userId, guestLines)
   // No signal: once sent, the merge must be followed to the end.
   const res = await apiClient.post(
     apiPaths.cartMerge,
     { items: lines },
-    { headers: { [IDEMPOTENCY_HEADER]: mergeKeyFor(userId, lines) } },
+    { headers: { [IDEMPOTENCY_HEADER]: key } },
   )
   const { cart, adjusted } = MergeCartResponseSchema.parse(res.data)
   // Only what was sent: another tab may have added something meanwhile.
@@ -77,7 +87,10 @@ export const cartQuery = (userId: string) =>
       const lines = readGuestCart()
       if (lines.length === 0) return getCart(signal)
       try {
-        return await mergeGuestCart(userId, lines)
+        const cart = await mergeGuestCart(userId, lines)
+        // After a replayed batch, what was added since then is still on the device.
+        const rest = readGuestCart()
+        return rest.length > 0 ? await mergeGuestCart(userId, rest) : cart
       } catch (error) {
         const refused =
           error instanceof ApiRequestError && (error.status === 400 || error.status === 422)
