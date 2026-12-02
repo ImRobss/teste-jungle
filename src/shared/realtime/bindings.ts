@@ -97,6 +97,11 @@ export function applyNftUpdated(
     old ? { ...old, items: old.items.map((i) => patchSummary(i, e)) } : old,
   )
 
+  // The patch is immediate; the refetch fixes what it cannot know (sort order, price filter,
+  // facet counts) and supersedes any response that was already in flight.
+  void qc.invalidateQueries({ queryKey: queryKeys.catalog.all() })
+  void qc.invalidateQueries({ queryKey: queryKeys.nft.detail(e.resource.id) })
+
   if (userId) {
     const user = queryKeys.user(userId)
     qc.setQueryData<FavoritesResponse>(user.favorites(), (old) =>
