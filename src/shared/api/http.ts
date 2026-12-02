@@ -1,5 +1,7 @@
 import axios from 'axios'
 
+import { sessionToken } from '@/shared/session/token'
+
 import { toApiError } from './errors'
 import { parseTimeoutMs } from './timeout'
 
@@ -9,13 +11,19 @@ import { parseTimeoutMs } from './timeout'
  * cancelled (out-of-order responses, PLANO §2.2).
  *
  * Errors are normalised to `ApiRequestError` (the `{ code, message, fieldErrors }`
- * envelope + status). The auth token and the 401 → login redirect are added in phase 3.
+ * envelope + status). The 401 → login redirect is added in phase 3.
  * No mock data here: MSW intercepts at the network layer.
  */
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? '/api',
   timeout: parseTimeoutMs(import.meta.env.VITE_API_TIMEOUT_MS),
   headers: { Accept: 'application/json' },
+})
+
+apiClient.interceptors.request.use((config) => {
+  const token = sessionToken.get()
+  if (token) config.headers.set('Authorization', `Bearer ${token}`)
+  return config
 })
 
 apiClient.interceptors.response.use(undefined, (error: unknown) =>

@@ -1,11 +1,17 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { createRootRouteWithContext, HeadContent, Outlet } from '@tanstack/react-router'
+import {
+  createRootRouteWithContext,
+  HeadContent,
+  Outlet,
+  useLocation,
+} from '@tanstack/react-router'
 import { lazy, Suspense } from 'react'
 
 import { MobileTabBar } from '@/shared/layout/mobile-tab-bar'
 import { SiteFooter } from '@/shared/layout/site-footer'
 import { SiteHeader } from '@/shared/layout/site-header'
 import { RealtimeProvider } from '@/shared/realtime/provider'
+import { useSession } from '@/shared/session'
 import { Toaster } from '@/shared/ui/sonner'
 
 export interface RouterContext {
@@ -22,6 +28,9 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 })
 
 function RootLayout() {
+  const { session } = useSession()
+  // The detail screen has its own bottom bar on phones (Figma), instead of the tab bar.
+  const isDetail = useLocation({ select: (l) => l.pathname.startsWith('/nft/') })
   return (
     <>
       <HeadContent />
@@ -38,9 +47,8 @@ function RootLayout() {
         </main>
         <SiteFooter />
       </div>
-      <MobileTabBar />
-      {/* Guest socket for now; phase 3 passes the authenticated session (token + userId). */}
-      <RealtimeProvider session={null} />
+      {isDetail ? null : <MobileTabBar />}
+      <RealtimeProvider session={session && { token: session.token, userId: session.user.id }} />
       <Toaster />
       <Suspense>
         <Devtools />

@@ -12,7 +12,7 @@
 
 export type UserId = string
 
-/** Catalog params mirror the validated URL search params (refined in phase 4). */
+/** Catalog params mirror the validated URL search params (src/features/catalog/search.ts). */
 export type CatalogParams = Readonly<
   Record<string, string | number | boolean | readonly string[] | undefined>
 >
@@ -20,6 +20,9 @@ export type CatalogParams = Readonly<
 export const queryKeys = {
   /** Current session (`GET /auth/session`). Not user-scoped: it is what resolves the user. */
   session: () => ['session'] as const,
+
+  /** Prefix of every user's private data (dropped when a session ends). */
+  private: () => ['user'] as const,
 
   catalog: {
     all: () => ['catalog'] as const,
