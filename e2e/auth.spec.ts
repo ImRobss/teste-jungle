@@ -247,7 +247,9 @@ test('[3] login e logout em outra aba chegam a esta', async ({ page, mock: _mock
   await expect(
     page.getByTestId('nft-grid').getByRole('button', { name: 'Favoritar Emerald Ape #042' }),
   ).toHaveAttribute('aria-pressed', 'true')
-  await page.goto('/favoritos')
+  // By link: a reload would clear the cache by itself.
+  await page.getByTestId('site-footer').getByRole('link', { name: 'Lista de interesse' }).click()
+  await expect(page).toHaveURL('/favoritos')
   await expect(page.getByRole('article', { name: 'Emerald Ape #042' })).toBeVisible()
 
   await logoutFromPage(other)

@@ -291,3 +291,68 @@ test('[7][11] sair com envio sem resposta pede confirmação e leva de volta à 
   await exit.click()
   await expect(page.getByText('Você saiu da sua conta.')).toBeVisible()
 })
+
+test('[5] merge que falha é reenviado com a mesma chave de idempotência', async ({
+  page,
+  mock,
+}) => {
+  await addToCart(page, APE, '1/50', 2)
+  const keys: string[] = []
+  page.on('request', (r) => {
+    if (r.url().endsWith('/api/cart/merge')) keys.push(r.headers()['idempotency-key'] ?? '')
+  })
+  await page.evaluate(() => {
+    const auth = window.__mock?.login('bruno@kurio.dev')
+    if (auth) localStorage.setItem('kurio:session:token', auth.token)
+  })
+  await page.goto('/carrinho')
+  await expect(line(page, /Emerald Ape/)).toBeVisible()
+  expect(keys).toHaveLength(1)
+
+  // New items, API down: every resend, even after a refresh, carries the key of this content.
+  keys.length = 0
+  await page.evaluate(() => localStorage.removeItem('kurio:session:token'))
+  await addToCart(page, APE, '1/50')
+  await page.evaluate(() => {
+    const auth = window.__mock?.login('bruno@kurio.dev')
+    if (auth) localStorage.setItem('kurio:session:token', auth.token)
+  })
+  await mock.setScenario('cart-merge-error')
+  await page.goto('/carrinho')
+  await expect(page.getByText('Não foi possível carregar o carrinho')).toBeVisible()
+  await mock.setScenario('default')
+  await page.reload()
+  await expect(line(page, /Emerald Ape/).getByTestId('quantity')).toHaveText('3')
+  expect(keys.length).toBeGreaterThan(1)
+  expect(new Set(keys).size).toBe(1)
+  expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/)
+})
+
+test('[3][5] conta trocada com quantidades na fila: o resto da fila não é enviado', async ({
+  page,
+  mock,
+}) => {
+  await mock.loginAs('ana@kurio.dev')
+  await addToCart(page, APE, '1/50')
+  await page.goto('/carrinho')
+  const more = line(page, /Emerald Ape/).getByRole('button', { name: 'Aumentar quantidade' })
+  await expect(more).toBeVisible()
+  const other = await page.context().newPage()
+  await other.goto('/rota-inexistente')
+  await other.waitForFunction(() => window.__mock?.ready === true)
+
+  const patches: string[] = []
+  page.on('request', (r) => {
+    if (r.method() === 'PATCH') patches.push(r.url())
+  })
+  await mock.setScenario('slow')
+  for (let i = 0; i < 3; i++) await more.click()
+  await expect(line(page, /Emerald Ape/).getByTestId('quantity')).toHaveText('4')
+  await other.evaluate(() => {
+    const auth = window.__mock?.login('bruno@kurio.dev')
+    if (auth) localStorage.setItem('kurio:session:token', auth.token)
+  })
+  // Bruno's cart takes longer than the request that was already on its way.
+  await expect(page.getByText('Seu carrinho está vazio')).toBeVisible({ timeout: 15_000 })
+  expect(patches).toHaveLength(1)
+})

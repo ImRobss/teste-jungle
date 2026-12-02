@@ -220,10 +220,12 @@ test('[8] carteiras: edita e se recupera de falha', async ({ page, mock }) => {
   await mock.setScenario('default')
   await primary.getByRole('button', { name: 'Salvar carteira' }).click()
   await expect(page.getByText('Carteira principal salva.')).toBeVisible()
-  // A second edit uses the new version.
+  await expect(page.getByText('Carteira principal salva.')).toHaveCount(0, { timeout: 10_000 })
+  // A second edit uses the new version: an outdated one would be a conflict.
   await nickname.fill('Cofre final')
   await primary.getByRole('button', { name: 'Salvar carteira' }).click()
-  await expect(primary.getByRole('button', { name: 'Salvar carteira' })).toBeVisible()
+  await expect(page.getByText('Carteira principal salva.')).toBeVisible()
+  await expect(primary.getByRole('alert')).toHaveCount(0)
   await page.reload()
   await expect(nickname).toHaveValue('Cofre final')
   await expect(primary.getByRole('combobox', { name: 'Rede' })).toHaveText('Solana')
