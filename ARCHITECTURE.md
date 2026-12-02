@@ -1,0 +1,177 @@
+# Arquitetura
+
+> Cobre as Fases 0–2. As seções marcadas com _(fase N)_ são preenchidas quando a fase é entregue.
+
+## Visão geral
+
+SPA em Vite + React 19 + TypeScript strict. Roteamento file-based com TanStack Router
+(`src/routes`, árvore gerada em `src/routeTree.gen.ts` por `tsr generate`/plugin do Vite),
+estado remoto com TanStack Query e REST via uma única instância Axios (`apiClient`).
+MSW simula a API e o Socket.IO na camada de rede, inclusive no deploy.
+
+```
+src/app       providers, queryClient, router
+src/routes    rotas (file-based)
+src/features  catalog, nft, cart, checkout, orders, auth, profile, wallets, favorites
+src/shared    api (apiClient) · contracts · query (keys.ts) · realtime · money (big.js) · ui (shadcn) · layout
+src/mocks     db, fixtures, handlers, socket, scenarios, devtools  ← único lugar com dados fictícios
+```
+
+## Contratos REST e eventos
+
+Schemas zod em `src/shared/contracts` (tipos via `z.infer`). Os handlers MSW validam a
+request com o mesmo schema e só respondem dados que passam no schema de resposta; o cliente
+faz `Schema.parse(res.data)`. Base: `VITE_API_URL` (padrão `/api`). Autenticação:
+`Authorization: Bearer <token>`. ETH é sempre string decimal; recursos mutáveis têm `version`.
+
+| Método e rota                     | Request                                                                             | Response                                                                            | Erros                                                                                  |
+| --------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `POST /auth/register`             | `RegisterRequest`                                                                   | 201 `AuthResponse`                                                                  | 422 VALIDATION · 409 EMAIL_TAKEN / USERNAME_TAKEN                                      |
+| `POST /auth/login`                | `LoginRequest`                                                                      | `AuthResponse`                                                                      | 422 VALIDATION / INVALID_CREDENTIALS                                                   |
+| `GET /auth/session`               | —                                                                                   | `SessionResponse`                                                                   | 401 UNAUTHENTICATED / SESSION_EXPIRED                                                  |
+| `POST /auth/logout`               | —                                                                                   | 204                                                                                 | — (idempotente)                                                                        |
+| `GET /nfts`                       | `q, collections, networks, minPrice, maxPrice, tab, featured, sort, page, pageSize` | `NftListResponse` (+ facetas)                                                       | 400 VALIDATION                                                                         |
+| `GET /nfts/:id`                   | —                                                                                   | `Nft`                                                                               | 404 NOT_FOUND                                                                          |
+| `GET /favorites`                  | —                                                                                   | `FavoritesResponse`                                                                 | 401                                                                                    |
+| `POST · DELETE /favorites/:nftId` | —                                                                                   | `FavoriteToggleResponse`                                                            | 401 · 404                                                                              |
+| `GET /cart`                       | —                                                                                   | `Cart`                                                                              | 401                                                                                    |
+| `POST /cart/items`                | `AddCartItemRequest`                                                                | 201 `Cart`                                                                          | 401 · 404 · 409 AVAILABILITY · 422                                                     |
+| `PATCH /cart/items/:id`           | `UpdateCartItemRequest`                                                             | `Cart`                                                                              | 401 · 404 · 409 AVAILABILITY                                                           |
+| `DELETE /cart/items/:id`          | —                                                                                   | `Cart`                                                                              | 401 · 404                                                                              |
+| `POST /cart/merge`                | `MergeCartRequest` (carrinho do visitante)                                          | `MergeCartResponse`                                                                 | 401 · 422                                                                              |
+| `POST /quote`                     | `QuoteRequest` (visitante ou logado)                                                | `Quote` (`quoteId`, linhas, `issues`, subtotal, desconto, taxa, total, `expiresAt`) | 422 COUPON_INVALID / COUPON_EXPIRED                                                    |
+| `POST /orders`                    | `CreateOrderRequest` + header `Idempotency-Key`                                     | 201 `Order` (pending) · 200 se reenvio                                              | 400 sem chave · 409 IDEMPOTENCY / QUOTE_STALE / AVAILABILITY (`details.changes`) · 422 |
+| `GET /orders/:id`                 | —                                                                                   | `Order` (com `snapshot` imutável)                                                   | 401 · 404 (também para pedido de outro usuário)                                        |
+| `GET /profile` · `PATCH /profile` | `UpdateProfileRequest`                                                              | `Profile`                                                                           | 401 · 409 USERNAME_TAKEN / EMAIL_TAKEN · 422                                           |
+| `POST /profile/avatar`            | `AvatarRequest` (data URL ≤ 1 MB ou `null`)                                         | `Profile`                                                                           | 401 · 422                                                                              |
+| `POST /profile/password`          | `ChangePasswordRequest`                                                             | `{ ok: true }`                                                                      | 401 · 422 (`fieldErrors.currentPassword`)                                              |
+| `GET /wallets` · `POST /wallets`  | `CreateWalletRequest`                                                               | `WalletsResponse` · 201 `Wallet`                                                    | 401 · 409 CONFLICT (papel ocupado) · 422                                               |
+| `PATCH /wallets/:id`              | `UpdateWalletRequest` (com `version`)                                               | `Wallet`                                                                            | 401 · 404 · 409 CONFLICT (versão) · 422                                                |
+
+Envelope de erro (`ApiError`): `{ code, message, fieldErrors?, details? }`. Qualquer rota
+pode responder 503 UNAVAILABLE (falha transitória) ou 403 FORBIDDEN conforme o cenário.
+O `apiClient` converte toda falha em `ApiRequestError` (status 0 = sem conexão/timeout).
+Login inválido usa 422, não 401: o 401 fica reservado para "sessão inválida", que dispara o
+redirecionamento para o login _(fase 3)_.
+
+### Eventos Socket.IO
+
+| Evento          | Destino                                  | `data`                                                              |
+| --------------- | ---------------------------------------- | ------------------------------------------------------------------- |
+| `nft.updated`   | todos os clientes (visitantes inclusive) | `name, price, compareAtPrice, available, editions[{id, available}]` |
+| `order.updated` | só os sockets do dono (`userId`)         | `status, txHash, explorerUrl, rejectionReason`                      |
+
+Todo evento tem `eventId` (estável, para dedupe), `resource: { type, id }`, `version` (versão
+do recurso depois da mudança) e `emittedAt`. O cliente (`src/shared/realtime`):
+
+- **dedupe** por `eventId` (memória limitada) e **descarta `version <=`** à última aplicada
+  (`event-guard.ts`, com testes unitários), então nunca regride;
+- aplica no cache com checagem de `version` (detalhe, listas, favoritos), invalida carrinho e
+  **cotações** (os totais sempre voltam da API) e anuncia a mudança numa região `aria-live`;
+- descarta `order.updated` de outro `userId`; troca de sessão recria o socket com o novo token
+  e um guard novo;
+- na **reconexão** invalida as queries ativas (catálogo, detalhe e dados do usuário) para
+  reconciliar com o REST, porque eventos emitidos durante a queda se perdem;
+- remove todos os listeners no cleanup do `useEffect`.
+
+## Camada de mocks (MSW)
+
+- **Ativação**: ligada a menos que `VITE_ENABLE_MOCKS=false`, inclusive no build de produção e
+  no deploy (não existe backend). `src/main.tsx` faz `import()` de `src/mocks/browser.ts` e
+  espera o worker subir **antes** do primeiro render.
+- **DB** (`src/mocks/db`): estado em memória persistido em `localStorage`
+  (`kurio:mock:db:v1`), consistente entre catálogo, favoritos, carrinho, cotações, pedidos,
+  perfil e carteiras. `reset()` restaura o seed inteiro (sessões e pedidos inclusive). Toda
+  mudança de NFT passa por `db.updateNft()`, que incrementa a versão, persiste e emite
+  `nft.updated`. Pagamentos pendentes são retomados após refresh.
+- **Fixtures** (`src/mocks/fixtures`): 48 NFTs gerados com seed fixa a partir dos nomes,
+  preços e das 4 artes do Figma (as 9 primeiras são exatamente as do layout), 9 coleções,
+  3 redes, edições 1/1, 1/10, 1/50 e ABERTA (duas obras totalmente esgotadas), 2 usuários e
+  2 cupons. As contagens do filtro vêm dos dados reais, não dos números do Figma.
+- **Senhas**: SHA-256 (WebCrypto) de `salt:senha`, com salt aleatório por usuário.
+- **Cenários** (`src/mocks/scenarios`): latência fixa ou variável com seed, offline
+  (`HttpResponse.error()`), respostas fora de ordem, erros por rota (com contagem: "falha 2×,
+  depois funciona"), sessão expirada, 401/403, conflito de cadastro, preço alterado ou edição
+  esgotada no checkout, timeout após criar o pedido e pagamento confirmado/recusado/pendente.
+  Lista completa no README.
+- **Controle**: `window.__mock` (`src/mocks/control.ts`), usado pelos E2E e pelo painel dev
+  (`src/mocks/devtools`, também no deploy; `?devtools=0` esconde). Ele só altera o db/cenário;
+  o db emite pelo socket. A UI da aplicação nunca o chama.
+
+### Transporte do tempo real e limitações
+
+Socket.IO simulado com a interceptação de WebSocket do MSW + `@mswjs/socket.io-binding`:
+
+- O cliente usa `transports: ['websocket']`: **sem long-polling** (o binding só fala WebSocket).
+- Roda **só no browser** e **não existe servidor real**; a URL (`VITE_SOCKET_URL`, padrão
+  `wss://realtime.kurio.mock`) nunca resolve fora do mock.
+- O MSW remove o prefixo `/socket.io/` antes de casar a URL, então o handler é
+  `ws.link(SOCKET_URL)`.
+- O binding responde o handshake com um `sid` fixo e não tem salas, broadcast nem heartbeat.
+  O mock mantém um registro de conexões com "sala" por usuário, envia ping a cada 20 s (o
+  cliente derrubaria a conexão aos 30 s) e valida o token do pacote CONNECT
+  (`auth: { token }`): token inválido ou expirado recebe CONNECT_ERROR.
+- `socket.io-client` é carregado sob demanda depois que o MSW sobe: o engine.io guarda
+  `globalThis.WebSocket` quando o módulo é avaliado e, se carregasse antes, abriria um
+  WebSocket real.
+- Queda simulada (`dropConnection`) fecha as conexões e recusa as novas com `error` + `close`,
+  como um handshake que falhou; o cliente tenta de novo com backoff (0,5 s a 3 s).
+
+## Sessão e isolamento por usuário _(fase 3)_
+
+Base já pronta: `src/shared/query/keys.ts` monta todas as query keys. Dados privados ficam
+sob `['user', userId, …]`, então dois usuários nunca compartilham entrada de cache e
+`removeQueries({ queryKey: queryKeys.user(id).all })` derruba tudo de um usuário. Chaves de
+storage privado seguem o mesmo escopo (`storageKeys.user(userId, name)`).
+
+## Dinheiro
+
+ETH trafega como **string decimal** (API ⇄ cache ⇄ UI). Contas e formatação ficam em
+`src/shared/money` (big.js, precisão de 18 casas, arredondamento half-up). Nada de `number`,
+`parseFloat` ou `toFixed` em float. O total final do checkout é sempre o da cotação da API.
+Formatação usa `.` como separador decimal, igual aos rótulos de preço do Figma ("1.19 ETH").
+Testes unitários: `pnpm test:unit`.
+
+## Carrinho, cotação e checkout _(fases 5–6)_
+
+## Cache, retries e sincronização REST × socket _(fases 2–6)_
+
+Defaults atuais (`src/app/query-client.ts`): `staleTime` 30 s, `gcTime` 5 min, 1 retry em
+queries e nenhum em mutations, sem refetch on focus. O Router usa `defaultPreload: 'intent'`
+com `defaultPreloadStaleTime: 0` para deixar a frescura dos dados com o Query.
+
+## UI e design system
+
+- Tokens do Figma em `src/index.css` (CSS vars em `:root` → `@theme inline` do Tailwind v4).
+  Mapeamento shadcn: `background`=ink, `card`=surface-card, `popover`=surface-raised,
+  `primary`=primary (texto ink), `secondary`=surface-dark, `muted-foreground`=text-secondary,
+  `border`/`input`=border, `ring`=primary-light, `destructive`=error.
+- Roboto Mono variável (woff2 latin + latin-ext) self-hosted em `public/fonts`,
+  `font-display: swap` e preload do subset latin.
+- Componentes shadcn adaptados em `src/shared/ui` (Button, Badge com variante `rare`, Input,
+  Separator, Sheet, Skeleton, Sonner).
+- Layout: `SiteHeader` (desktop ≥ 1024px), `MobileDrawer` (< 1024px), `MobileTabBar`
+  (< 768px), `SiteFooter`. Destinos fora do escopo mostram um toast "em breve".
+- Skeleton: shimmer em CSS (`@keyframes shimmer`), oculto de leitores de tela; o container
+  (`SkeletonGroup`) anuncia "Carregando…" com `role="status"`/`aria-busy`. Com
+  `prefers-reduced-motion` vira um bloco estático. Cada skeleton reproduz a caixa do conteúdo
+  final (ex.: `NftCardSkeleton` = moldura do card 206 + arte quadrada de raio 15px).
+
+### Desvios do Figma
+
+| Item                            | Figma                             | Implementado                                                          | Motivo                                                       |
+| ------------------------------- | --------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Escala tipográfica              | ~60 variações                     | 10 tokens (`display` 43/70 … `2xs` 10)                                | Consistência; orientação do FIGMA.md                         |
+| Texto de erro                   | `#ED1B2E`                         | `#FF4D5C` para texto (o vermelho original segue em fundos)            | 4,39:1 sobre ink; o novo dá 5,9:1                            |
+| Ícones                          | Iconly (Curved)                   | lucide-react                                                          | Já vem com o shadcn                                          |
+| Ícones do footer                | Letras "W", "C", "D" nos círculos | ShieldCheck, Palette, BellRing                                        | Parecem glifos de ícone faltando                             |
+| Redes sociais                   | Ícones do pacote                  | Paths do simple-icons (CC0) inline; LinkedIn desenhado à mão          | simple-icons removeu o LinkedIn; inline evita 5 MB no bundle |
+| Menu do header                  | Desalinhado com o logo            | Centralizado verticalmente; ativo com barra de 3px sobre o divisor    | Problema conhecido do layout                                 |
+| Divisor do header               | —                                 | token `border-soft`                                                   | Tom mais próximo do PNG                                      |
+| Navegação mobile                | Só tab bar inferior               | Tab bar **e** barra superior (logo, busca, carrinho, menu) com drawer | Acesso a Criadores/Aprenda/Carteiras e ao login no mobile    |
+| Botão central da tab bar (scan) | Ação de scan                      | Toast "em breve"                                                      | Fora do escopo                                               |
+| Gutter mobile                   | 24px                              | 24px (`container-page`)                                               | —                                                            |
+
+## Limitações conhecidas _(fase 10)_
+
+## Decisões (ADRs curtos) _(fase 10)_
