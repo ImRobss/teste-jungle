@@ -1,0 +1,41 @@
+import { useQuery } from '@tanstack/react-query'
+import { getRouteApi } from '@tanstack/react-router'
+import { useCallback } from 'react'
+
+import { nftListQuery } from './api'
+import { keepHash, toListParams, withFilter, type CatalogSearch } from './search'
+
+const route = getRouteApi('/')
+
+/** Catalog state lives in the URL; this reads it and writes it (one history entry per change). */
+export function useCatalogSearch() {
+  const search = route.useSearch()
+  const navigate = route.useNavigate()
+
+  const setFilter = useCallback(
+    (patch: CatalogSearch | ((prev: CatalogSearch) => CatalogSearch)) =>
+      void navigate({
+        search: (prev) => withFilter(prev, typeof patch === 'function' ? patch(prev) : patch),
+        hash: keepHash,
+        hashScrollIntoView: false,
+        resetScroll: false,
+      }),
+    [navigate],
+  )
+  const clearFilters = useCallback(
+    () =>
+      setFilter({
+        q: undefined,
+        collections: undefined,
+        networks: undefined,
+        minPrice: undefined,
+        maxPrice: undefined,
+      }),
+    [setFilter],
+  )
+  return { search, setFilter, clearFilters }
+}
+
+export function useCatalogList() {
+  return useQuery(nftListQuery(toListParams(route.useSearch())))
+}

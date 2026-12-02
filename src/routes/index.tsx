@@ -1,54 +1,38 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
-import { z } from 'zod'
+import { noop } from '@tanstack/react-query'
+import { createFileRoute } from '@tanstack/react-router'
 
-import { NftGridSkeleton } from '@/features/catalog/components/nft-card-skeleton'
-import { Button } from '@/shared/ui/button'
-
-// Minimal schema so links like `?collection=fotografia` are typed today.
-// Phase 4 replaces it with the full catalog search schema (q, filters, sort, page).
-const searchSchema = z.object({
-  collection: z.string().optional(),
-})
+import { featuredQuery, nftListQuery } from '@/features/catalog/api'
+import { CatalogSearchBox } from '@/features/catalog/components/catalog-search'
+import { CatalogSection } from '@/features/catalog/components/catalog-section'
+import { Editorial } from '@/features/catalog/components/editorial'
+import { FilterSheet } from '@/features/catalog/components/filter-sheet'
+import { Hero } from '@/features/catalog/components/hero'
+import { toListParams, validateCatalogSearch } from '@/features/catalog/search'
 
 export const Route = createFileRoute('/')({
-  validateSearch: searchSchema,
+  validateSearch: validateCatalogSearch,
+  loaderDeps: ({ search }) => toListParams(search),
+  // Not awaited: the page renders at once with skeletons and the component owns the errors.
+  loader: ({ context: { queryClient }, deps }) => {
+    queryClient.query(nftListQuery(deps)).catch(noop)
+    queryClient.query(featuredQuery()).catch(noop)
+  },
   head: () => ({ meta: [{ title: 'Kurio · Marketplace de NFTs' }] }),
   component: HomePage,
 })
 
 function HomePage() {
   return (
-    <div className="container-page flex flex-col gap-16 py-8 lg:gap-24 lg:py-12">
-      {/* Static editorial copy from the Figma hero; the featured carousel comes in phase 4. */}
-      <section
-        aria-labelledby="hero-title"
-        className="flex flex-col gap-4 lg:max-w-[600px] lg:pl-7"
-      >
-        <p className="text-xs font-medium text-text-primary">Bem-vindo à Kurio</p>
-        <h1
-          id="hero-title"
-          className="text-display-sm font-bold tracking-wide uppercase lg:text-display"
-        >
-          Seja dono do futuro da arte digital
-        </h1>
-        <p className="max-w-[540px] text-xs leading-6 text-text-secondary lg:text-sm">
-          Descubra NFTs selecionados de criadores emergentes e consagrados. Colecione arte digital
-          rara, apoie artistas e tenha uma parte da cultura da internet.
-        </p>
-        <Button asChild className="mt-4 w-fit font-bold uppercase">
-          <Link to="/" hash="catalogo">
-            Explorar
-          </Link>
-        </Button>
-      </section>
-
-      <section id="catalogo" aria-labelledby="catalog-title" className="scroll-mt-24">
-        <h2 id="catalog-title" className="mb-6 text-h3 font-bold">
-          Coleções
-        </h2>
-        {/* Loading state preview until the catalog query lands (phase 4). */}
-        <NftGridSkeleton count={6} />
-      </section>
+    <div className="container-page flex flex-col gap-4 py-4 lg:gap-24 lg:py-8">
+      <div className="flex gap-2 lg:hidden">
+        <CatalogSearchBox className="flex-1" />
+        <FilterSheet />
+      </div>
+      <Hero />
+      <CatalogSection />
+      <div className="flex flex-col gap-16 pt-12 lg:gap-24 lg:pt-0">
+        <Editorial />
+      </div>
     </div>
   )
 }

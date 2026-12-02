@@ -64,7 +64,7 @@ export function MobileDrawer() {
                 <Link
                   to={to}
                   hash={hash ?? ''}
-                  activeOptions={{ exact: exact ?? false, includeHash: true }}
+                  activeOptions={{ exact: exact ?? false, includeHash: true, includeSearch: false }}
                   className={rowClass}
                   onClick={close}
                 >

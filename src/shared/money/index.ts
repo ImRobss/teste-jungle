@@ -89,6 +89,22 @@ export function percentOf(value: EthAmount, pct: number, dp = 6): EthAmount {
   return out(toBig(value).times(pct).div(100).round(dp, Big.roundHalfUp))
 }
 
+/**
+ * Whole hundredths of ETH, for range sliders (which need integer positions). `mode` widens the
+ * range so no price is left out: floor for the minimum, ceil for the maximum.
+ */
+export function toHundredths(value: EthAmount, mode: 'floor' | 'ceil'): number {
+  return toBig(value)
+    .times(100)
+    .round(0, mode === 'floor' ? Big.roundDown : Big.roundUp)
+    .toNumber()
+}
+
+/** 1230 → "12.3". Inverse of `toHundredths`. */
+export function fromHundredths(hundredths: number): EthAmount {
+  return out(new B(hundredths).div(100))
+}
+
 /** max(a - b, 0) */
 export function subFloor(a: EthAmount, b: EthAmount): EthAmount {
   const r = toBig(a).minus(toBig(b))

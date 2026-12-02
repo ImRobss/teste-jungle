@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { BellRing, Palette, ShieldCheck, type LucideIcon } from 'lucide-react'
 import type { SyntheticEvent } from 'react'
 
+import type { Collection } from '@/shared/contracts'
 import { comingSoon } from '@/shared/lib/coming-soon'
 import { cn } from '@/shared/lib/utils'
 
@@ -35,7 +36,7 @@ const highlights: { title: string; text: string; Icon: LucideIcon }[] = [
   },
 ]
 
-const collections = [
+const collections: { label: string; slug: Collection }[] = [
   { label: 'Arte digital', slug: 'arte-digital' },
   { label: 'Fotografia', slug: 'fotografia' },
   { label: 'Música', slug: 'musica' },
@@ -192,7 +193,12 @@ export function SiteFooter() {
             <ul className="flex flex-col gap-2">
               {collections.map(({ label, slug }) => (
                 <li key={slug}>
-                  <Link to="/" search={{ collection: slug }} hash="catalogo" className={linkClass}>
+                  <Link
+                    to="/"
+                    search={{ collections: [slug] }}
+                    hash="catalogo"
+                    className={linkClass}
+                  >
                     {label}
                   </Link>
                 </li>

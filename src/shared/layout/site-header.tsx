@@ -44,7 +44,11 @@ export function SiteHeader() {
                     <Link
                       to={item.to}
                       hash={item.hash ?? ''}
-                      activeOptions={{ exact: item.exact ?? false, includeHash: true }}
+                      activeOptions={{
+                        exact: item.exact ?? false,
+                        includeHash: true,
+                        includeSearch: false,
+                      }}
                       className={navItemClass}
                     >
                       {item.label}
@@ -58,7 +62,7 @@ export function SiteHeader() {
           <div className="ml-auto flex items-center gap-1 sm:gap-2 lg:ml-0 lg:gap-4 lg:justify-self-end">
             <Link
               to="/"
-              hash="catalogo"
+              hash="busca"
               aria-label="Buscar NFTs"
               className="grid size-10 place-items-center rounded-full text-text-primary transition-colors hover:text-text-accent"
             >
