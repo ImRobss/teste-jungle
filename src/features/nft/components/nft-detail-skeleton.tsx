@@ -3,7 +3,12 @@ import { Skeleton, SkeletonGroup } from '@/shared/ui/skeleton'
 /** Same boxes as the detail screen: gallery column + info column. */
 export function NftDetailSkeleton() {
   return (
-    <SkeletonGroup label="Carregando NFT…" data-testid="detail-skeleton">
+    <SkeletonGroup
+      label="Carregando NFT…"
+      data-testid="detail-skeleton"
+      // Keeps the footer below the fold until the content arrives (CLS).
+      className="min-h-dvh"
+    >
       <div className="grid gap-x-8 gap-y-4 lg:grid-cols-[572px_minmax(0,1fr)]">
         <div className="flex flex-col gap-3 md:flex-row-reverse md:gap-7">
           <div className="min-w-0 flex-1 bg-surface-card max-md:rounded-3xl md:p-5">
