@@ -51,6 +51,12 @@ function ResumePanel({ attempt, order }: { attempt: Attempt; order: SubmitOrder 
       <Button onClick={() => void order.resume(attempt)} className="mt-2 font-bold">
         Verificar pedido
       </Button>
+      {/* No discard: an order may exist. The attempt is kept, and browsing goes on. */}
+      {order.error ? (
+        <Button asChild variant="outline">
+          <Link to="/carrinho">Voltar ao carrinho e verificar depois</Link>
+        </Button>
+      ) : null}
     </Panel>
   )
 }
