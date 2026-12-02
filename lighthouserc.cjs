@@ -1,16 +1,15 @@
 /**
  * Lighthouse CI: home + NFT detail, 3 runs each, against the production build with mocks on.
- * Desktop preset by default; `LHCI_PRESET=mobile pnpm lighthouse` for the mobile run.
- * Median extraction and the full 2×2 matrix are completed in phase 9 (docs/PLANO.md).
+ * `scripts/lighthouse.mjs` runs both presets (KURIO_LH_PRESET) and extracts the medians.
  */
-const preset = process.env.LHCI_PRESET === 'mobile' ? 'mobile' : 'desktop'
+const preset = process.env.KURIO_LH_PRESET === 'mobile' ? 'mobile' : 'desktop'
 
 module.exports = {
   ci: {
     collect: {
-      startServerCommand: 'pnpm preview',
+      startServerCommand: 'pnpm preview --port 4180 --strictPort',
       startServerReadyPattern: 'Local',
-      url: ['http://localhost:4173/', 'http://localhost:4173/nft/kurio-042'],
+      url: ['http://localhost:4180/', 'http://localhost:4180/nft/kurio-042'],
       numberOfRuns: 3,
       settings: preset === 'desktop' ? { preset: 'desktop' } : {},
     },
