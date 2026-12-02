@@ -239,7 +239,26 @@ export function settleOrder(orderId: string, outcome: 'confirm' | 'reject'): Ord
 // Lifecycle
 // ---------------------------------------------------------------------------
 
+/**
+ * Every tab runs its own mock server over the same storage. Without this, a session created in
+ * one tab would be unknown (401) in the others, and their next save would erase it.
+ */
+function followOtherTabs() {
+  window.addEventListener('storage', (e) => {
+    if (e.key !== STORAGE_KEY || !e.newValue) return
+    try {
+      const next = JSON.parse(e.newValue) as DbState | { schema: unknown }
+      if (!('nfts' in next)) return
+      state = next
+      for (const o of state.orders) scheduleSettlement(o)
+    } catch {
+      // Not ours: keep the in-memory state.
+    }
+  })
+}
+
 async function init(): Promise<void> {
+  followOtherTabs()
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     const parsed = raw ? (JSON.parse(raw) as DbState) : null
