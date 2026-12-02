@@ -71,16 +71,23 @@ function useToggleFavorite(mutationKey: readonly unknown[]) {
 
 export function useFavorite(nft: NftSummary | Nft) {
   const router = useRouter()
-  const { session, isPending: sessionPending } = useSession()
+  const { session, status, retry } = useSession()
   const userId = session?.user.id ?? null
   const favorites = useQuery(favoritesQuery(userId))
   const mutationKey = [...queryKeys.user(userId ?? 'visitor').favorites(), nft.id]
-  const busy = useIsMutating({ mutationKey }) > 0
+  // Until the session and the list are known, the heart cannot tell its own state.
+  const loading = status === 'pending' || (userId !== null && favorites.isPending)
+  const busy = useIsMutating({ mutationKey }) > 0 || loading
   const mutation = useToggleFavorite(mutationKey)
   const isFavorite = favorites.data?.items.some((i) => i.id === nft.id) ?? false
 
   const toggle = () => {
-    if (busy || sessionPending) return
+    if (busy) return
+    if (status === 'error') {
+      toast.error('Não foi possível confirmar sua sessão.', { description: 'Tentando de novo…' })
+      void retry()
+      return
+    }
     if (!userId) {
       toast('Entre para favoritar', {
         description: 'Seus favoritos ficam salvos na sua conta.',

@@ -8,6 +8,7 @@ import {
 import { lazy, Suspense } from 'react'
 
 import { MobileTabBar } from '@/shared/layout/mobile-tab-bar'
+import { SessionErrorBanner } from '@/shared/layout/session-error-banner'
 import { SiteFooter } from '@/shared/layout/site-footer'
 import { SiteHeader } from '@/shared/layout/site-header'
 import { RealtimeProvider } from '@/shared/realtime/provider'
@@ -42,6 +43,7 @@ function RootLayout() {
       </a>
       <div className="flex min-h-dvh flex-col">
         <SiteHeader />
+        <SessionErrorBanner />
         <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">
           <Outlet />
         </main>

@@ -20,9 +20,9 @@ export const Route = createFileRoute('/favoritos')({
 })
 
 function FavoritesPage() {
-  const { session } = useSession()
+  const { session, status } = useSession()
   const router = useRouter()
-  const ended = session === null
+  const ended = status === 'ready' && session === null
   // The session ended while the page was open: run the guard (`beforeLoad`) again.
   useEffect(() => {
     if (ended) void router.invalidate()
