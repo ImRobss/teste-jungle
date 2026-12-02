@@ -140,6 +140,8 @@
   --color-logo-orange: var(--logo-orange);
   --color-logo-facebook: var(--logo-facebook);
   --color-logo-google-blue: var(--logo-google-blue);
+  --color-logo-google-green: var(--logo-google-green);
+  --color-logo-google-yellow: var(--logo-google-yellow);
   --color-logo-blue: var(--logo-blue);
 
   --radius-sm: calc(var(--radius) - 4px);
