@@ -1,4 +1,4 @@
-import type { LineRef, Order, Quote, Wallet } from '@/shared/contracts'
+import type { LineRef, Order, Quote, Wallet, WalletConnection } from '@/shared/contracts'
 
 import { nftFixtures, type DbNft } from '../fixtures/nfts'
 import { userFixtures } from '../fixtures/users'
@@ -59,6 +59,10 @@ export interface DbState {
   wallets: Record<string, Wallet[]>
   /** Idempotency keys that already simulated the "timeout after create" failure. */
   timedOutKeys: string[]
+  /** Optional: absent in states persisted before the checkout existed. */
+  connections?: Record<string, WalletConnection>
+  /** Cart merges already applied, as `userId:Idempotency-Key`. */
+  mergeKeys?: string[]
 }
 
 export const STORAGE_KEY = 'kurio:mock:db:v1'

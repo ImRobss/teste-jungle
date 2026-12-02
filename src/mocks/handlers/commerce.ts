@@ -83,7 +83,10 @@ export const cartHandlers = [
     withScenario(async ({ request }) => {
       const { user } = requireUser(request)
       const input = await body(request, MergeCartRequestSchema)
-      return json(MergeCartResponseSchema, db.mergeCart(user.id, input.items))
+      return json(
+        MergeCartResponseSchema,
+        db.mergeCart(user.id, input.items, request.headers.get(IDEMPOTENCY_HEADER)),
+      )
     }),
   ),
 ]

@@ -1,7 +1,9 @@
 import {
   NFT_UPDATED,
   ORDER_UPDATED,
+  WALLET_TYPE_LABELS,
   type Cart,
+  type ConnectWalletRequest,
   type CreateOrderRequest,
   type LineRef,
   type Network,
@@ -17,6 +19,7 @@ import {
   type UpdateWalletRequest,
   type User,
   type Wallet,
+  type WalletConnection,
 } from '@/shared/contracts'
 import { add, compare, percentOf, subFloor, sum, times } from '@/shared/money'
 
@@ -500,7 +503,13 @@ function removeCartItem(userId: string, itemId: string) {
   return touchCart(userId)
 }
 
-function mergeCart(userId: string, items: LineRef[]) {
+function mergeCart(userId: string, items: LineRef[], key: string | null) {
+  if (key) {
+    const done = s().mergeKeys ?? []
+    const mergeKey = `${userId}:${key}`
+    if (done.includes(mergeKey)) return { cart: cartView(userId), adjusted: [] }
+    s().mergeKeys = [...done, mergeKey].slice(-100)
+  }
   const c = cartRecord(userId)
   const adjusted: { nftId: string; editionId: string; requested: number; applied: number }[] = []
   for (const item of items) {
@@ -924,6 +933,30 @@ function updateWallet(userId: string, walletId: string, patch: UpdateWalletReque
   return next
 }
 
+function walletConnection(userId: string): WalletConnection | null {
+  return s().connections?.[userId] ?? null
+}
+
+function connectWallet(userId: string, input: ConnectWalletRequest): WalletConnection {
+  const wallet = wallets(userId).find((w) => w.id === input.walletId)
+  if (!wallet) throw notFound('Carteira')
+  if (wallet.type !== input.type) {
+    const message = `Esta carteira está cadastrada como ${WALLET_TYPE_LABELS[wallet.type]}.`
+    throw new MockHttpError(422, 'VALIDATION', message, { fieldErrors: { type: message } })
+  }
+  const connection = { ...input, connectedAt: nowIso() }
+  s().connections = { ...s().connections, [userId]: connection }
+  save()
+  return connection
+}
+
+function disconnectWallet(userId: string) {
+  s().connections = Object.fromEntries(
+    Object.entries(s().connections ?? {}).filter(([id]) => id !== userId),
+  )
+  save()
+}
+
 export const db = {
   init,
   reset,
@@ -966,6 +999,9 @@ export const db = {
   setAvatar,
   changePassword,
   wallets,
+  walletConnection,
+  connectWallet,
+  disconnectWallet,
   createWallet,
   updateWallet,
 }

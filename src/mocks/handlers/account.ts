@@ -4,11 +4,13 @@ import {
   apiPaths,
   AvatarRequestSchema,
   ChangePasswordRequestSchema,
+  ConnectWalletRequestSchema,
   CreateWalletRequestSchema,
   OkResponseSchema,
   ProfileSchema,
   UpdateProfileRequestSchema,
   UpdateWalletRequestSchema,
+  WalletConnectionResponseSchema,
   WalletSchema,
   WalletsResponseSchema,
 } from '@/shared/contracts'
@@ -49,6 +51,33 @@ export const profileHandlers = [
 ]
 
 export const walletHandlers = [
+  http.get(
+    api(apiPaths.walletConnection),
+    withScenario(({ request }) =>
+      json(WalletConnectionResponseSchema, {
+        connection: db.walletConnection(requireUser(request).user.id),
+      }),
+    ),
+  ),
+  http.post(
+    api(apiPaths.walletConnection),
+    withScenario(async ({ request }) => {
+      const { user } = requireUser(request)
+      const input = await body(request, ConnectWalletRequestSchema)
+      return json(
+        WalletConnectionResponseSchema,
+        { connection: db.connectWallet(user.id, input) },
+        201,
+      )
+    }),
+  ),
+  http.delete(
+    api(apiPaths.walletConnection),
+    withScenario(({ request }) => {
+      db.disconnectWallet(requireUser(request).user.id)
+      return json(WalletConnectionResponseSchema, { connection: null })
+    }),
+  ),
   http.get(
     api(apiPaths.wallets),
     withScenario(({ request }) =>

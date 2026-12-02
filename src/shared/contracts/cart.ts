@@ -48,6 +48,7 @@ export type UpdateCartItemRequest = z.infer<typeof UpdateCartItemRequestSchema>
 /**
  * POST /cart/merge: guest cart → server cart on login. Quantities are summed per edition and
  * clamped to availability/maxPerOrder; lines that no longer exist are dropped (reported).
+ * Optional `Idempotency-Key`: a resend (lost response) does not sum the quantities again.
  */
 export const MergeCartRequestSchema = z.object({ items: z.array(LineRefSchema).max(50) })
 export type MergeCartRequest = z.infer<typeof MergeCartRequestSchema>

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { EmailSchema } from './auth'
-import { IdSchema, NetworkSchema, VersionSchema, WalletTypeSchema } from './common'
+import { IdSchema, IsoDateSchema, NetworkSchema, VersionSchema, WalletTypeSchema } from './common'
 import { EnsNameSchema } from './profile'
 
 export const WalletRoleSchema = z.enum(['primary', 'secondary'])
@@ -36,6 +36,28 @@ export type Wallet = z.infer<typeof WalletSchema>
 /** GET /wallets */
 export const WalletsResponseSchema = z.object({ items: z.array(WalletSchema) })
 export type WalletsResponse = z.infer<typeof WalletsResponseSchema>
+
+/** Simulated provider connection (one per user): which registered wallet, through what. */
+export const WalletConnectionSchema = z.object({
+  walletId: IdSchema,
+  type: WalletTypeSchema,
+  network: NetworkSchema,
+  connectedAt: IsoDateSchema,
+})
+export type WalletConnection = z.infer<typeof WalletConnectionSchema>
+
+/** GET and DELETE /wallets/connection (`null` = disconnected). */
+export const WalletConnectionResponseSchema = z.object({
+  connection: WalletConnectionSchema.nullable(),
+})
+export type WalletConnectionResponse = z.infer<typeof WalletConnectionResponseSchema>
+
+/**
+ * POST /wallets/connection: 409 WALLET_REJECTED when the user refuses it in the wallet;
+ * 422 (fieldErrors.type) when the wallet is registered with another provider.
+ */
+export const ConnectWalletRequestSchema = WalletConnectionSchema.omit({ connectedAt: true })
+export type ConnectWalletRequest = z.infer<typeof ConnectWalletRequestSchema>
 
 /** POST /wallets: 409 CONFLICT if the role is already taken. */
 export const CreateWalletRequestSchema = WalletInputSchema

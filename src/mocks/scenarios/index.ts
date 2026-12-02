@@ -231,6 +231,23 @@ export const SCENARIOS: Scenario[] = [
     payment: 'confirm',
   },
   {
+    name: 'wallet-rejected',
+    label: 'Conexão recusada (1×)',
+    description: 'A 1ª conexão de carteira é recusada na carteira; a seguinte conecta.',
+    latency: FAST,
+    errors: [
+      {
+        method: 'POST',
+        path: /^\/wallets\/connection$/,
+        status: 409,
+        code: 'WALLET_REJECTED',
+        message: 'A conexão foi recusada na carteira.',
+        times: 1,
+      },
+    ],
+    payment: 'confirm',
+  },
+  {
     name: 'checkout-price-changed',
     label: 'Preço muda no checkout',
     description:

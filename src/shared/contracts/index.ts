@@ -35,5 +35,6 @@ export const apiPaths = {
   avatar: '/profile/avatar',
   password: '/profile/password',
   wallets: '/wallets',
+  walletConnection: '/wallets/connection',
   wallet: (id: string) => `/wallets/${encodeURIComponent(id)}`,
 } as const
