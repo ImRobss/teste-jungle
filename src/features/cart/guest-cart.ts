@@ -26,6 +26,10 @@ export function addToGuestCart(line: LineRef, limit: number): boolean {
   const next = lines.some(same)
     ? lines.map((l) => (same(l) ? { ...l, quantity } : l))
     : [...lines, line]
-  localStorage.setItem(storageKeys.guestCart, JSON.stringify(next))
+  try {
+    localStorage.setItem(storageKeys.guestCart, JSON.stringify(next))
+  } catch (cause) {
+    throw new Error('Seu navegador não permitiu salvar o carrinho neste dispositivo.', { cause })
+  }
   return true
 }

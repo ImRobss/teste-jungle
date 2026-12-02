@@ -6,6 +6,7 @@ import { queryKeys } from '@/shared/query/keys'
 import { useSession } from '@/shared/session'
 
 import { addToGuestCart } from './guest-cart'
+import { saveCart } from './save-cart'
 
 interface AddToCart {
   line: AddCartItemRequest
@@ -16,19 +17,22 @@ interface AddToCart {
 /** Server cart when logged in; device cart for visitors. */
 export function useAddToCart() {
   const qc = useQueryClient()
-  const { session, isPending: sessionPending } = useSession()
+  const { session, status } = useSession()
   const userId = session?.user.id ?? null
 
   const mutation = useMutation({
     mutationFn: async ({ line, limit }: AddToCart) => {
-      if (!userId) {
+      if (status === 'error') {
+        throw new Error('Não foi possível confirmar sua sessão. Verifique a conexão.')
+      }
+      if (!session) {
         if (!addToGuestCart(line, limit)) {
           throw new Error(`O limite desta edição é ${limit}, contando o que já está no carrinho.`)
         }
         return
       }
       const res = await apiClient.post(apiPaths.cartItems, line)
-      qc.setQueryData(queryKeys.user(userId).cart(), CartSchema.parse(res.data))
+      saveCart(qc, session, CartSchema.parse(res.data))
     },
     onSuccess: async () => {
       if (userId) await qc.invalidateQueries({ queryKey: queryKeys.user(userId).quotes() })
@@ -37,5 +41,5 @@ export function useAddToCart() {
       // Over stock: show the current availability.
       qc.invalidateQueries({ queryKey: queryKeys.nft.detail(line.nftId) }),
   })
-  return { mutate: mutation.mutate, busy: mutation.isPending || sessionPending }
+  return { mutate: mutation.mutate, busy: mutation.isPending || status === 'pending' }
 }
