@@ -24,6 +24,15 @@ function createMockControl(page: Page) {
     settleOrder: (orderId: string, outcome: 'confirm' | 'reject') =>
       page.evaluate(([i, o]) => window.__mock?.settleOrder(i, o), [orderId, outcome] as const),
     expireSessions: () => page.evaluate(() => window.__mock?.expireSessions()),
+    /** Session created in the mock db + token stored, then a reload to boot logged in. */
+    loginAs: async (email: string) => {
+      await page.evaluate((e) => {
+        const auth = window.__mock?.login(e)
+        if (auth) localStorage.setItem('kurio:session:token', auth.token)
+      }, email)
+      await page.reload()
+      await page.waitForFunction(() => window.__mock?.ready === true)
+    },
     state: () => page.evaluate(() => window.__mock?.state()),
   }
 }

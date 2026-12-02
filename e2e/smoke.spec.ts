@@ -5,20 +5,20 @@ import { expect, test } from '@playwright/test'
 
 test.describe('smoke', () => {
   test('home renders header, catalog skeleton and footer', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/?scenario=slow')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       /seja dono do futuro da arte digital/i,
     )
     await expect(page.getByRole('link', { name: 'Kurio, página inicial' })).toBeVisible()
-    await expect(page.getByRole('status').first()).toHaveAttribute('aria-busy', 'true')
+    await expect(page.getByTestId('nft-card-skeleton').first()).toBeVisible()
     await expect(page.getByTestId('site-footer')).toBeAttached()
   })
 
   test('deep link survives a hard refresh (SPA rewrite)', async ({ page }) => {
     await page.goto('/nft/kurio-042')
-    await expect(page.getByRole('heading', { name: 'NFT kurio-042' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Emerald Ape #042', level: 1 })).toBeVisible()
     await page.reload()
-    await expect(page.getByRole('heading', { name: 'NFT kurio-042' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Emerald Ape #042', level: 1 })).toBeVisible()
   })
 
   test('unknown route shows 404', async ({ page }) => {
@@ -47,7 +47,7 @@ test.describe('responsive', () => {
   for (const width of [390, 720, 768, 1440]) {
     test(`no horizontal overflow at ${width}px @desktop`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
-      for (const path of ['/', '/carrinho', '/rota-inexistente']) {
+      for (const path of ['/', '/nft/kurio-042', '/carrinho', '/rota-inexistente']) {
         await page.goto(path)
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
         const overflow = await page.evaluate(
@@ -69,7 +69,7 @@ test.describe('responsive', () => {
 
 test.describe('skeleton', () => {
   test('shimmer animates by default', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/?scenario=slow')
     const anim = await page
       .locator('[data-slot="skeleton"]')
       .first()
@@ -79,7 +79,7 @@ test.describe('skeleton', () => {
 
   test('shimmer is disabled with prefers-reduced-motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.goto('/')
+    await page.goto('/?scenario=slow')
     const style = await page
       .locator('[data-slot="skeleton"]')
       .first()
@@ -92,7 +92,7 @@ test.describe('skeleton', () => {
   })
 
   test('card skeleton keeps the square 15px-radius artwork box', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/?scenario=slow')
     const art = page
       .getByTestId('nft-card-skeleton')
       .first()

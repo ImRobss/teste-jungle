@@ -45,7 +45,9 @@ test.describe('tempo real via Socket.IO', () => {
     await mock.updateNft(NFT_ID, { price: '1.29' })
 
     const announcer = page.getByTestId('realtime-announcer')
-    await expect(announcer).toHaveText('Emerald Ape #042 foi atualizado: 1.29 ETH.')
+    await expect(announcer).toHaveText(
+      'O preço de Emerald Ape #042 mudou de 1.19 ETH para 1.29 ETH.',
+    )
     await expect(announcer).toHaveAttribute('aria-live', 'polite')
 
     const after = await restNft(page, NFT_ID)
