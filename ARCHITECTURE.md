@@ -72,6 +72,8 @@ do recurso depois da mudança) e `emittedAt`. O cliente (`src/shared/realtime`):
   e um guard novo;
 - na **reconexão** invalida as queries ativas (catálogo, detalhe e dados do usuário) para
   reconciliar com o REST, porque eventos emitidos durante a queda se perdem;
+- sem conexão, mostra um aviso visível: tentando a primeira conexão (`retrying`), reconectando
+  (`reconnecting`) ou recusado pelo servidor (`offline`, sem nova tentativa automática);
 - remove todos os listeners no cleanup do `useEffect`.
 
 ## Camada de mocks (MSW)

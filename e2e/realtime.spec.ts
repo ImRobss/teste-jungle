@@ -99,4 +99,32 @@ test.describe('tempo real via Socket.IO', () => {
     await mock.updateNft(NFT_ID, { price: '2.10' })
     await expect(announcer).toHaveText(/2\.10 ETH/)
   })
+
+  test('[10] falha na primeira conexão: avisa, continua tentando e conecta', async ({
+    page,
+    mock,
+  }) => {
+    // Takes the mocked server down as soon as `window.__mock` exists, i.e. before the app
+    // renders and opens its first socket.
+    await page.addInitScript(() => {
+      let control: Window['__mock']
+      Object.defineProperty(window, '__mock', {
+        configurable: true,
+        get: () => control,
+        set: (next: Window['__mock']) => {
+          control = next
+          next?.dropConnection()
+        },
+      })
+    })
+    await page.reload()
+
+    const status = page.getByTestId('realtime-status')
+    await expect(status).toHaveAttribute('data-status', 'retrying', { timeout: 10_000 })
+    await expect(page.getByRole('alert')).toHaveText(/Sem conexão em tempo real/)
+
+    await mock.restoreConnection()
+    await expect(status).toHaveAttribute('data-status', 'connected', { timeout: 10_000 })
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  })
 })

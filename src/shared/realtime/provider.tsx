@@ -16,7 +16,11 @@ import { createEventGuard } from './event-guard'
 
 const ZERO_WIDTH_SPACE = String.fromCharCode(0x200b)
 
-export type RealtimeStatus = 'connecting' | 'connected' | 'reconnecting' | 'offline'
+/**
+ * `retrying`: never connected yet, the client keeps trying. `offline`: the client gave up
+ * (e.g. the server refused the handshake), so only a new session or a reload reconnects.
+ */
+export type RealtimeStatus = 'connecting' | 'connected' | 'retrying' | 'reconnecting' | 'offline'
 
 export interface RealtimeSession {
   token: string
@@ -26,8 +30,16 @@ export interface RealtimeSession {
 const STATUS_LABEL: Record<RealtimeStatus, string> = {
   connecting: 'conectando',
   connected: 'conectado',
+  retrying: 'tentando conectar',
   reconnecting: 'reconectando',
   offline: 'desconectado',
+}
+
+/** Visible warning per status; statuses without an entry show nothing. */
+const STATUS_WARNING: Partial<Record<RealtimeStatus, string>> = {
+  retrying: 'Sem conexão em tempo real. Tentando conectar…',
+  reconnecting: 'Conexão em tempo real perdida. Reconectando…',
+  offline: 'Tempo real indisponível. Recarregue a página para tentar de novo.',
 }
 
 /**
@@ -54,22 +66,32 @@ export function RealtimeProvider({
     let socket: Socket | null = null
     let cancelled = false
     let hasConnected = false
+    let mayHaveMissedEvents = false
 
     const known: KnownNftState = new Map()
     const announce = (text: string) => {
       setAnnouncement((prev) => ({ text, seq: prev.seq + 1 }))
     }
 
+    // `active` = socket.io-client will retry on its own.
+    const setDownStatus = () => {
+      if (!socket?.active) setStatus('offline')
+      else setStatus(hasConnected ? 'reconnecting' : 'retrying')
+    }
     const onConnect = () => {
-      if (hasConnected) reconcile(qc, userId)
+      // Events emitted while down (even before the first connection) were missed.
+      if (mayHaveMissedEvents) reconcile(qc, userId)
+      mayHaveMissedEvents = false
       hasConnected = true
       setStatus('connected')
     }
-    const onDisconnect = (reason: string) => {
-      setStatus(reason === 'io client disconnect' ? 'offline' : 'reconnecting')
+    const onDisconnect = () => {
+      mayHaveMissedEvents = true
+      setDownStatus()
     }
     const onConnectError = () => {
-      setStatus(hasConnected ? 'reconnecting' : 'offline')
+      mayHaveMissedEvents = true
+      setDownStatus()
     }
     const onNft = (payload: unknown) => {
       const parsed = NftUpdatedEventSchema.safeParse(payload)
@@ -134,13 +156,13 @@ export function RealtimeProvider({
       <span className="sr-only" data-testid="realtime-status" data-status={status}>
         Tempo real: {STATUS_LABEL[status]}
       </span>
-      {status === 'reconnecting' ? (
+      {STATUS_WARNING[status] ? (
         <div
           role="alert"
           className="fixed inset-x-0 top-0 z-50 flex items-center justify-center gap-2 bg-surface-dark px-4 py-2 text-xs text-text-primary shadow-fab"
         >
           <WifiOff className="size-4 text-text-accent" aria-hidden="true" />
-          Conexão em tempo real perdida. Reconectando…
+          {STATUS_WARNING[status]}
         </div>
       ) : null}
     </>
