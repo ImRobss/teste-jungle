@@ -86,7 +86,8 @@ do recurso depois da mudança) e `emittedAt`. O cliente (`src/shared/realtime`):
   (`kurio:mock:db:v1`), consistente entre catálogo, favoritos, carrinho, cotações, pedidos,
   perfil e carteiras. `reset()` restaura o seed inteiro (sessões e pedidos inclusive). Toda
   mudança de NFT passa por `db.updateNft()`, que incrementa a versão, persiste e emite
-  `nft.updated`. Pagamentos pendentes são retomados após refresh.
+  `nft.updated`. Pagamentos pendentes são retomados após refresh. Pedido pendente não reserva
+  estoque: se as unidades acabarem antes da confirmação, ele termina `rejected`.
 - **Fixtures** (`src/mocks/fixtures`): 48 NFTs gerados com seed fixa a partir dos nomes,
   preços e das 4 artes do Figma (as 9 primeiras são exatamente as do layout), 9 coleções,
   3 redes, edições 1/1, 1/10, 1/50 e ABERTA (duas obras totalmente esgotadas), 2 usuários e

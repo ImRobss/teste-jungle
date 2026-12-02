@@ -21,6 +21,8 @@ function createMockControl(page: Page) {
     dropConnection: () => page.evaluate(() => window.__mock?.dropConnection()),
     restoreConnection: () => page.evaluate(() => window.__mock?.restoreConnection()),
     connections: () => page.evaluate(() => window.__mock?.connections() ?? []),
+    settleOrder: (orderId: string, outcome: 'confirm' | 'reject') =>
+      page.evaluate(([i, o]) => window.__mock?.settleOrder(i, o), [orderId, outcome] as const),
     expireSessions: () => page.evaluate(() => window.__mock?.expireSessions()),
     state: () => page.evaluate(() => window.__mock?.state()),
   }

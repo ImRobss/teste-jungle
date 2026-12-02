@@ -175,6 +175,20 @@ function scheduleSettlement(o: DbOrder) {
   )
 }
 
+/** Pending orders do not reserve stock, so another order may have taken the units meanwhile. */
+function hasStockFor(lines: Order['snapshot']['lines']): boolean {
+  const needed = new Map<string, number>()
+  for (const { editionId, quantity } of lines) {
+    needed.set(editionId, (needed.get(editionId) ?? 0) + quantity)
+  }
+  return lines.every(({ nftId, editionId }) => {
+    const edition = s()
+      .nfts.find((n) => n.id === nftId)
+      ?.editions.find((e) => e.id === editionId)
+    return edition !== undefined && edition.available >= (needed.get(editionId) ?? 0)
+  })
+}
+
 export function settleOrder(orderId: string, outcome: 'confirm' | 'reject'): Order {
   const o = s().orders.find((x) => x.order.id === orderId)
   if (!o) throw notFound('Pedido')
@@ -183,7 +197,8 @@ export function settleOrder(orderId: string, outcome: 'confirm' | 'reject'): Ord
   if (timer) clearTimeout(timer)
   settleTimers.delete(orderId)
 
-  if (outcome === 'confirm') {
+  const soldOut = outcome === 'confirm' && !hasStockFor(o.order.snapshot.lines)
+  if (outcome === 'confirm' && !soldOut) {
     // Deduct stock (emits nft.updated per NFT) and remove only the purchased quantities.
     for (const line of o.order.snapshot.lines) {
       const n = s().nfts.find((x) => x.id === line.nftId)
@@ -208,7 +223,9 @@ export function settleOrder(orderId: string, outcome: 'confirm' | 'reject'): Ord
     o.order = {
       ...o.order,
       status: 'rejected',
-      rejectionReason: 'Pagamento recusado pela carteira (simulação).',
+      rejectionReason: soldOut
+        ? 'Um item esgotou antes da confirmação do pagamento (simulação).'
+        : 'Pagamento recusado pela carteira (simulação).',
       updatedAt: nowIso(),
       version: o.order.version + 1,
     }

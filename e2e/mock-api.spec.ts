@@ -361,4 +361,57 @@ test.describe('contrato da API mock (MSW)', () => {
     await ready()
     expect((await api(page, 'GET', '/auth/session', { token: after.token })).status).toBe(200)
   })
+
+  test('estoque: dois pedidos pendentes da mesma edição 1/1 não são ambos confirmados @desktop', async ({
+    page,
+    mock,
+  }) => {
+    await mock.setScenario('payment-pending')
+    const ana = await login(page)
+    const line = { nftId: 'kurio-009', editionId: 'kurio-009-1-1', quantity: 1 }
+
+    const createOrder = async (key: string) => {
+      const quote = await api<{ quoteId: string }>(page, 'POST', '/quote', {
+        token: ana.token,
+        body: { items: [line] },
+      })
+      const order = await api<{ id: string }>(page, 'POST', '/orders', {
+        token: ana.token,
+        body: {
+          quoteId: quote.body.quoteId,
+          walletId: 'w_ana_primary',
+          network: 'ethereum',
+          collector,
+        },
+        headers: { 'Idempotency-Key': key },
+      })
+      expect(order.status).toBe(201)
+      return order.body.id
+    }
+    const firstId = await createOrder('e2e-stock-0001')
+    const secondId = await createOrder('e2e-stock-0002')
+    await mock.settleOrder(firstId, 'confirm')
+    await mock.settleOrder(secondId, 'confirm')
+
+    const read = async (id: string) =>
+      (
+        await api<{ status: string; txHash: string | null; rejectionReason: string | null }>(
+          page,
+          'GET',
+          `/orders/${id}`,
+          { token: ana.token },
+        )
+      ).body
+    expect((await read(firstId)).status).toBe('confirmed')
+    const second = await read(secondId)
+    expect(second).toMatchObject({ status: 'rejected', txHash: null })
+    expect(second.rejectionReason).toContain('esgotou')
+
+    const nft = await api<{ editions: { id: string; available: number }[] }>(
+      page,
+      'GET',
+      '/nfts/kurio-009',
+    )
+    expect(nft.body.editions.find((e) => e.id === line.editionId)?.available).toBe(0)
+  })
 })
