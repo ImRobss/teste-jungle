@@ -95,7 +95,7 @@ do recurso depois da mudança) e `emittedAt`. O cliente (`src/shared/realtime`):
 - **Cenários** (`src/mocks/scenarios`): latência fixa ou variável com seed, offline
   (`HttpResponse.error()`), respostas fora de ordem, erros por rota (com contagem: "falha 2×,
   depois funciona"), sessão expirada, 401/403, conflito de cadastro, preço alterado ou edição
-  esgotada no checkout, timeout após criar o pedido e pagamento confirmado/recusado/pendente.
+  esgotada no checkout, timeout do catálogo ou após criar o pedido (a resposta nunca chega) e pagamento confirmado/recusado/pendente.
   Lista completa no README.
 - **Controle**: `window.__mock` (`src/mocks/control.ts`), usado pelos E2E e pelo painel dev
   (`src/mocks/devtools`, também no deploy; `?devtools=0` esconde). Ele só altera o db/cenário;

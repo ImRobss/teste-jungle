@@ -1,4 +1,4 @@
-import { http, HttpResponse } from 'msw'
+import { delay, http } from 'msw'
 
 import {
   AddCartItemRequestSchema,
@@ -142,7 +142,7 @@ export const orderHandlers = [
 
       // Scenario: the order exists, but the response is lost (client must retry with the same key).
       if (!replayed && scenarios.current().orderTimeoutOnce && db.markTimedOut(key)) {
-        return HttpResponse.error()
+        await delay('infinite')
       }
       return json(OrderSchema, order, replayed ? 200 : 201)
     }),

@@ -30,7 +30,7 @@ export function errorResponse(status: number, body: ApiError) {
 }
 
 /**
- * Wraps every handler: applies the active scenario (latency, offline, forced errors) and
+ * Wraps every handler: applies the active scenario (latency, timeout, offline, forced errors) and
  * converts `MockHttpError` thrown by db/handlers into the standard error envelope.
  */
 export function withScenario(resolver: Resolver) {
@@ -38,6 +38,7 @@ export function withScenario(resolver: Resolver) {
     const method = info.request.method.toUpperCase()
     const path = apiPath(info.request.url)
     await delay(scenarios.latencyFor(method, path))
+    if (scenarios.takeHang(method, path)) await delay('infinite')
     if (scenarios.current().offline) return HttpResponse.error()
     const rule = scenarios.matchError(method, path)
     if (rule) return errorResponse(rule.status, { code: rule.code, message: rule.message })

@@ -32,10 +32,12 @@ export interface Scenario {
   emptyCatalog?: boolean
   /** Catalog list: even requests slow, odd fast → responses arrive out of order. */
   outOfOrder?: boolean
+  /** The first GET /nfts and GET /nfts/:id never answer: the client's own timeout fires. */
+  hangCatalogOnce?: boolean
   errors?: ErrorRule[]
   /** Mutates the first order line right before validating the order (once). */
   checkout?: 'price-changed' | 'sold-out'
-  /** First POST /orders per Idempotency-Key creates the order, then fails the connection. */
+  /** First POST /orders per Idempotency-Key creates the order, then never answers. */
   orderTimeoutOnce?: boolean
   payment: 'confirm' | 'reject' | 'hang'
   /** Side effect on activation (e.g. expire current sessions). */
@@ -106,6 +108,15 @@ export const SCENARIOS: Scenario[] = [
         times: 2,
       },
     ],
+    payment: 'confirm',
+  },
+  {
+    name: 'request-timeout',
+    label: 'Timeout do catálogo (1×)',
+    description:
+      'A 1ª chamada ao catálogo e a 1ª ao detalhe nunca respondem (timeout do cliente); as seguintes funcionam.',
+    latency: FAST,
+    hangCatalogOnce: true,
     payment: 'confirm',
   },
   {
@@ -241,7 +252,7 @@ export const SCENARIOS: Scenario[] = [
     name: 'order-timeout',
     label: 'Timeout após criar pedido',
     description:
-      'A 1ª tentativa cria o pedido e derruba a conexão; o reenvio com a mesma chave recupera o mesmo pedido.',
+      'A 1ª tentativa cria o pedido e nunca responde (timeout do cliente); o reenvio com a mesma chave recupera o mesmo pedido.',
     latency: FAST,
     orderTimeoutOnce: true,
     payment: 'confirm',
@@ -270,6 +281,7 @@ interface Runtime {
   rng: Rng
   ruleHits: Map<ErrorRule, number>
   catalogRequests: number
+  hung: Set<'list' | 'detail'>
   checkoutTriggered: boolean
   paymentOverride: Scenario['payment'] | null
 }
@@ -282,6 +294,7 @@ function fresh(scenario: Scenario): Runtime {
     rng: createRng(LATENCY_SEED),
     ruleHits: new Map(),
     catalogRequests: 0,
+    hung: new Set(),
     checkoutTriggered: false,
     paymentOverride: null,
   }
@@ -346,6 +359,16 @@ export const scenarios = {
     const l = scenario.latency
     if (l.kind === 'fixed') return l.ms
     return l.min + Math.floor(runtime.rng.next() * (l.max - l.min))
+  },
+
+  /** True when this request must never be answered (once per kind of route). */
+  takeHang(method: string, path: string): boolean {
+    if (!runtime.scenario.hangCatalogOnce || method !== 'GET') return false
+    if (!/^\/nfts(\/[^/]+)?$/.test(path)) return false
+    const kind = path === '/nfts' ? 'list' : 'detail'
+    if (runtime.hung.has(kind)) return false
+    runtime.hung.add(kind)
+    return true
   },
 
   matchError(method: string, path: string): ErrorRule | null {

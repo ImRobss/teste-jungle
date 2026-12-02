@@ -23,11 +23,12 @@ pnpm dev                     # http://localhost:5173 (com mocks)
 
 ### Variáveis de ambiente
 
-| Variável            | Default                     | Uso                                                             |
-| ------------------- | --------------------------- | --------------------------------------------------------------- |
-| `VITE_API_URL`      | `/api`                      | Base URL do `apiClient` (interceptada pelo MSW)                 |
-| `VITE_SOCKET_URL`   | `wss://realtime.kurio.mock` | Endpoint do Socket.IO (interceptado pelo MSW)                   |
-| `VITE_ENABLE_MOCKS` | ligado                      | MSW no browser, inclusive no build de produção. `false` desliga |
+| Variável              | Default                     | Uso                                                             |
+| --------------------- | --------------------------- | --------------------------------------------------------------- |
+| `VITE_API_URL`        | `/api`                      | Base URL do `apiClient` (interceptada pelo MSW)                 |
+| `VITE_API_TIMEOUT_MS` | `15000`                     | Timeout do `apiClient` em ms                                    |
+| `VITE_SOCKET_URL`     | `wss://realtime.kurio.mock` | Endpoint do Socket.IO (interceptado pelo MSW)                   |
+| `VITE_ENABLE_MOCKS`   | ligado                      | MSW no browser, inclusive no build de produção. `false` desliga |
 
 ## Credenciais fictícias
 
@@ -49,27 +50,28 @@ O MSW simula a API REST e o Socket.IO no browser, com estado persistido em `loca
   catálogo, usuários, carrinhos, pedidos e sessões).
 - **Esconder o painel**: `?devtools=0` (volta com `?devtools=1`).
 
-| Cenário                  | O que acontece                                                                       |
-| ------------------------ | ------------------------------------------------------------------------------------ |
-| `default`                | Respostas rápidas (80–350 ms, seed fixa), pagamento confirmado em ~2,5 s             |
-| `empty`                  | Catálogo sem resultados                                                              |
-| `slow`                   | Latência fixa de 2,5 s (skeletons)                                                   |
-| `variable-latency`       | 200 ms a 3 s, sequência determinística                                               |
-| `out-of-order`           | Catálogo: requisições pares lentas, ímpares rápidas (respostas fora de ordem)        |
-| `offline`                | Toda requisição REST falha na rede                                                   |
-| `catalog-error`          | `GET /nfts` falha 2× com 503 e depois funciona (retry)                               |
-| `server-error`           | 503 em todas as rotas                                                                |
-| `detail-not-found`       | `GET /nfts/:id` sempre 404                                                           |
-| `favorites-fail`         | Favoritar/desfavoritar retorna 503 (rollback do update otimista)                     |
-| `session-expired`        | Expira as sessões ativas ao ativar (401 `SESSION_EXPIRED`); o refresh não repete     |
-| `unauthorized`           | 401 nas rotas privadas                                                               |
-| `forbidden`              | 403 nas rotas privadas                                                               |
-| `register-conflict`      | Cadastro retorna 409 `EMAIL_TAKEN` (cadastrar um e-mail existente também gera)       |
-| `checkout-price-changed` | Ao confirmar, o preço do 1º item sobe 10% (`nft.updated`) e o pedido volta 409       |
-| `checkout-sold-out`      | Ao confirmar, a edição do 1º item esgota (`nft.updated`) e o pedido volta 409        |
-| `order-timeout`          | 1ª tentativa cria o pedido e derruba a conexão; reenvio com a mesma chave o recupera |
-| `payment-rejected`       | O pedido termina recusado                                                            |
-| `payment-pending`        | O pedido fica pendente até `window.__mock.settleOrder(id, 'confirm' \| 'reject')`    |
+| Cenário                  | O que acontece                                                                               |
+| ------------------------ | -------------------------------------------------------------------------------------------- |
+| `default`                | Respostas rápidas (80–350 ms, seed fixa), pagamento confirmado em ~2,5 s                     |
+| `empty`                  | Catálogo sem resultados                                                                      |
+| `slow`                   | Latência fixa de 2,5 s (skeletons)                                                           |
+| `variable-latency`       | 200 ms a 3 s, sequência determinística                                                       |
+| `out-of-order`           | Catálogo: requisições pares lentas, ímpares rápidas (respostas fora de ordem)                |
+| `offline`                | Toda requisição REST falha na rede                                                           |
+| `catalog-error`          | `GET /nfts` falha 2× com 503 e depois funciona (retry)                                       |
+| `request-timeout`        | A 1ª chamada ao catálogo e a 1ª ao detalhe nunca respondem (timeout); as seguintes funcionam |
+| `server-error`           | 503 em todas as rotas                                                                        |
+| `detail-not-found`       | `GET /nfts/:id` sempre 404                                                                   |
+| `favorites-fail`         | Favoritar/desfavoritar retorna 503 (rollback do update otimista)                             |
+| `session-expired`        | Expira as sessões ativas ao ativar (401 `SESSION_EXPIRED`); o refresh não repete             |
+| `unauthorized`           | 401 nas rotas privadas                                                                       |
+| `forbidden`              | 403 nas rotas privadas                                                                       |
+| `register-conflict`      | Cadastro retorna 409 `EMAIL_TAKEN` (cadastrar um e-mail existente também gera)               |
+| `checkout-price-changed` | Ao confirmar, o preço do 1º item sobe 10% (`nft.updated`) e o pedido volta 409               |
+| `checkout-sold-out`      | Ao confirmar, a edição do 1º item esgota (`nft.updated`) e o pedido volta 409                |
+| `order-timeout`          | 1ª tentativa cria o pedido e nunca responde (timeout); reenvio com a mesma chave o recupera  |
+| `payment-rejected`       | O pedido termina recusado                                                                    |
+| `payment-pending`        | O pedido fica pendente até `window.__mock.settleOrder(id, 'confirm' \| 'reject')`            |
 
 Outros controles (`window.__mock`): `updateNft(id, { price, editions })` (emite
 `nft.updated`), `emitDuplicate()`, `emitStale(id)`, `dropConnection()` / `restoreConnection()`,
@@ -85,7 +87,7 @@ Outros controles (`window.__mock`): `updateNft(id, { price, editions })` (emite
 | `pnpm typecheck`               | `tsc` em modo strict                                                        |
 | `pnpm lint`                    | ESLint (typescript-eslint strict, jsx-a11y, TanStack Query/Router)          |
 | `pnpm format` / `format:check` | Prettier (com ordenação de classes Tailwind)                                |
-| `pnpm test:unit`               | Vitest (dinheiro, query keys, dedupe/versão de eventos)                     |
+| `pnpm test:unit`               | Vitest (dinheiro, query keys, timeout, dedupe/versão de eventos)            |
 | `pnpm test:e2e`                | Playwright contra `build + preview`, Chromium desktop (1440) e mobile (390) |
 | `pnpm lighthouse`              | Build + Lighthouse CI (`LHCI_PRESET=mobile` para o preset mobile)           |
 

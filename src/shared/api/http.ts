@@ -1,6 +1,7 @@
 import axios from 'axios'
 
 import { toApiError } from './errors'
+import { parseTimeoutMs } from './timeout'
 
 /**
  * The single Axios instance (`apiClient`). All REST goes through it; features import it
@@ -13,7 +14,7 @@ import { toApiError } from './errors'
  */
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? '/api',
-  timeout: 15_000,
+  timeout: parseTimeoutMs(import.meta.env.VITE_API_TIMEOUT_MS),
   headers: { Accept: 'application/json' },
 })
 

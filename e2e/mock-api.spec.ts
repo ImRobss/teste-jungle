@@ -306,13 +306,14 @@ test.describe('contrato da API mock (MSW)', () => {
             ...headers,
           },
           body: JSON.stringify(order),
+          signal: AbortSignal.timeout(2000),
         }).then(
           () => 'ok',
-          () => 'network-error',
+          (error: unknown) => (error instanceof Error ? error.name : 'unknown'),
         ),
       { order, headers, token: ana.token },
     )
-    expect(lost).toBe('network-error')
+    expect(lost).toBe('TimeoutError')
     // Retry with the same key recovers the order created by the lost attempt.
     const retry = await api<{ id: string }>(page, 'POST', '/orders', {
       token: ana.token,
@@ -321,6 +322,25 @@ test.describe('contrato da API mock (MSW)', () => {
     })
     expect(retry.status).toBe(200)
     expect(retry.body.id).toMatch(/^ord_/)
+  })
+
+  test('cenário request-timeout: a 1ª chamada não responde e a 2ª funciona @desktop', async ({
+    page,
+    mock,
+  }) => {
+    await mock.setScenario('request-timeout')
+    for (const path of ['/nfts', '/nfts/kurio-042']) {
+      const first = await page.evaluate(
+        (p) =>
+          fetch(`/api${p}`, { signal: AbortSignal.timeout(1500) }).then(
+            () => 'ok',
+            (error: unknown) => (error instanceof Error ? error.name : 'unknown'),
+          ),
+        path,
+      )
+      expect(first).toBe('TimeoutError')
+      expect((await api(page, 'GET', path)).status).toBe(200)
+    }
   })
 
   test('cenário session-expired pela URL expira uma vez e não repete no refresh @desktop', async ({
