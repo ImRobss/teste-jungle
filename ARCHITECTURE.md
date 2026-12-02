@@ -78,7 +78,8 @@ do recurso depois da mudança) e `emittedAt`. O cliente (`src/shared/realtime`):
 
 - **Ativação**: ligada a menos que `VITE_ENABLE_MOCKS=false`, inclusive no build de produção e
   no deploy (não existe backend). `src/main.tsx` faz `import()` de `src/mocks/browser.ts` e
-  espera o worker subir **antes** do primeiro render.
+  espera o worker subir **antes** do primeiro render. Se ele não subir, mostra uma página de
+  erro com "Tentar novamente".
 - **DB** (`src/mocks/db`): estado em memória persistido em `localStorage`
   (`kurio:mock:db:v1`), consistente entre catálogo, favoritos, carrinho, cotações, pedidos,
   perfil e carteiras. `reset()` restaura o seed inteiro (sessões e pedidos inclusive). Toda

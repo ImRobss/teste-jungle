@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 
 import { queryClient } from '@/app/query-client'
 import { router } from '@/app/router'
+import { BootErrorPage } from '@/shared/layout/boot-error-page'
 
 import './index.css'
 
@@ -22,8 +23,20 @@ async function enableMocks() {
 async function bootstrap() {
   const root = document.getElementById('root')
   if (!root) throw new Error('#root not found')
-  await enableMocks()
-  createRoot(root).render(
+  const reactRoot = createRoot(root)
+  try {
+    await enableMocks()
+  } catch (error) {
+    // Without the mocks there is no API: explain it instead of leaving a blank page.
+    console.error('[boot] mocks failed to start', error)
+    reactRoot.render(
+      <StrictMode>
+        <BootErrorPage />
+      </StrictMode>,
+    )
+    return
+  }
+  reactRoot.render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
