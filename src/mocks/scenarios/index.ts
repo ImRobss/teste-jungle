@@ -231,6 +231,22 @@ export const SCENARIOS: Scenario[] = [
     payment: 'confirm',
   },
   {
+    name: 'cart-merge-error',
+    label: 'Merge do carrinho falha',
+    description: 'POST /cart/merge retorna 503 (os itens do visitante ficam no dispositivo).',
+    latency: FAST,
+    errors: [
+      {
+        method: 'POST',
+        path: /^\/cart\/merge$/,
+        status: 503,
+        code: 'UNAVAILABLE',
+        message: 'Não foi possível juntar os carrinhos.',
+      },
+    ],
+    payment: 'confirm',
+  },
+  {
     name: 'wallet-rejected',
     label: 'Conexão recusada (1×)',
     description: 'A 1ª conexão de carteira é recusada na carteira; a seguinte conecta.',
