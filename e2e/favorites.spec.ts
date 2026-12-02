@@ -95,14 +95,47 @@ test('[3] sessão expirada: favoritos somem e a rota volta ao login', async ({ p
   await mock.expireSessions()
   await page.getByRole('button', { name: 'Favoritar Emerald Ape #042' }).click()
   await expect(page).toHaveURL(/\/login\?redirect=%2Ffavoritos/)
-  await page.goto('/')
+  // In-app navigation (no reload): the private cache itself must be gone.
+  await page.getByRole('link', { name: 'Kurio, página inicial' }).click()
   await expect(heart(page, 'Emerald Ape #042')).toHaveAttribute('aria-pressed', 'false')
 })
 
-test('[3] um usuário não vê os favoritos do outro', async ({ page, mock }) => {
+// Covers the persisted data only (`loginAs` reloads). Switching users without a reload needs the
+// login/logout UI of phase 3.
+test('[3] após recarregar com outra conta, os favoritos são os dela', async ({ page, mock }) => {
   await mock.loginAs('ana@kurio.dev')
   await expect(heart(page, 'Emerald Ape #042')).toHaveAttribute('aria-pressed', 'true')
   await mock.loginAs('bruno@kurio.dev')
   await page.goto('/favoritos')
   await expect(page.getByText('Você ainda não tem favoritos')).toBeVisible()
+})
+
+test('[3] falha ao verificar a sessão não vira visitante e se recupera', async ({ page, mock }) => {
+  await mock.loginAs('ana@kurio.dev')
+  await page.goto('/?scenario=server-error')
+  const banner = page.getByRole('alert').filter({ hasText: 'confirmar sua sessão' })
+  await expect(banner).toBeVisible()
+
+  // The catalog recovers first; the session is still unknown.
+  await mock.setScenario('default')
+  await page.getByRole('main').getByRole('button', { name: 'Tentar novamente' }).click()
+  await expect(heart(page, 'Emerald Ape #042')).toBeVisible()
+  await expect(banner).toBeVisible()
+  await banner.getByRole('button', { name: 'Verificar sessão' }).click()
+  await expect(banner).toBeHidden()
+  await expect(heart(page, 'Emerald Ape #042')).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('[3] com a sessão indefinida, o coração tenta de novo em vez de pedir login', async ({
+  page,
+  mock,
+}) => {
+  await mock.loginAs('ana@kurio.dev')
+  await page.goto('/?scenario=server-error')
+  await expect(page.getByText('Não foi possível confirmar sua sessão.')).toBeVisible()
+  await mock.setScenario('default')
+  await page.getByRole('main').getByRole('button', { name: 'Tentar novamente' }).click()
+  await heart(page, 'Emerald Ape #042').click()
+  await expect(page.getByText('Entre para favoritar')).toBeHidden()
+  await expect(heart(page, 'Emerald Ape #042')).toHaveAttribute('aria-pressed', 'true')
 })

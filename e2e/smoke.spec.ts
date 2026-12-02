@@ -10,7 +10,12 @@ test.describe('smoke', () => {
       /seja dono do futuro da arte digital/i,
     )
     await expect(page.getByRole('link', { name: 'Kurio, página inicial' })).toBeVisible()
-    await expect(page.getByTestId('nft-card-skeleton').first()).toBeVisible()
+    const skeleton = page.getByTestId('nft-card-skeleton').first()
+    await expect(skeleton).toBeVisible()
+    await expect(page.getByRole('status').filter({ has: skeleton })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    )
     await expect(page.getByTestId('site-footer')).toBeAttached()
   })
 
