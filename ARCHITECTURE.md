@@ -1,6 +1,6 @@
 # Arquitetura
 
-> Cobre as Fases 0–4 e 7. As seções marcadas com _(fase N)_ são preenchidas quando a fase é entregue.
+> Cobre as Fases 0–7. As seções marcadas com _(fase N)_ são preenchidas quando a fase é entregue.
 
 ## Visão geral
 
@@ -24,29 +24,31 @@ request com o mesmo schema e só respondem dados que passam no schema de respost
 faz `Schema.parse(res.data)`. Base: `VITE_API_URL` (padrão `/api`). Autenticação:
 `Authorization: Bearer <token>`. ETH é sempre string decimal; recursos mutáveis têm `version`.
 
-| Método e rota                     | Request                                                                             | Response                                                                            | Erros                                                                                  |
-| --------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `POST /auth/register`             | `RegisterRequest`                                                                   | 201 `AuthResponse`                                                                  | 422 VALIDATION · 409 EMAIL_TAKEN / USERNAME_TAKEN                                      |
-| `POST /auth/login`                | `LoginRequest`                                                                      | `AuthResponse`                                                                      | 422 VALIDATION / INVALID_CREDENTIALS                                                   |
-| `GET /auth/session`               | —                                                                                   | `SessionResponse`                                                                   | 401 UNAUTHENTICATED / SESSION_EXPIRED                                                  |
-| `POST /auth/logout`               | —                                                                                   | 204                                                                                 | — (idempotente)                                                                        |
-| `GET /nfts`                       | `q, collections, networks, minPrice, maxPrice, tab, featured, sort, page, pageSize` | `NftListResponse` (+ facetas)                                                       | 400 VALIDATION                                                                         |
-| `GET /nfts/:id`                   | —                                                                                   | `Nft`                                                                               | 404 NOT_FOUND                                                                          |
-| `GET /favorites`                  | —                                                                                   | `FavoritesResponse`                                                                 | 401                                                                                    |
-| `POST · DELETE /favorites/:nftId` | —                                                                                   | `FavoriteToggleResponse`                                                            | 401 · 404                                                                              |
-| `GET /cart`                       | —                                                                                   | `Cart`                                                                              | 401                                                                                    |
-| `POST /cart/items`                | `AddCartItemRequest`                                                                | 201 `Cart`                                                                          | 401 · 404 · 409 AVAILABILITY · 422                                                     |
-| `PATCH /cart/items/:id`           | `UpdateCartItemRequest`                                                             | `Cart`                                                                              | 401 · 404 · 409 AVAILABILITY                                                           |
-| `DELETE /cart/items/:id`          | —                                                                                   | `Cart`                                                                              | 401 · 404                                                                              |
-| `POST /cart/merge`                | `MergeCartRequest` (carrinho do visitante)                                          | `MergeCartResponse`                                                                 | 401 · 422                                                                              |
-| `POST /quote`                     | `QuoteRequest` (visitante ou logado)                                                | `Quote` (`quoteId`, linhas, `issues`, subtotal, desconto, taxa, total, `expiresAt`) | 422 COUPON_INVALID / COUPON_EXPIRED                                                    |
-| `POST /orders`                    | `CreateOrderRequest` + header `Idempotency-Key`                                     | 201 `Order` (pending) · 200 se reenvio                                              | 400 sem chave · 409 IDEMPOTENCY / QUOTE_STALE / AVAILABILITY (`details.changes`) · 422 |
-| `GET /orders/:id`                 | —                                                                                   | `Order` (com `snapshot` imutável)                                                   | 401 · 404 (também para pedido de outro usuário)                                        |
-| `GET /profile` · `PATCH /profile` | `UpdateProfileRequest`                                                              | `Profile`                                                                           | 401 · 409 USERNAME_TAKEN / EMAIL_TAKEN · 422                                           |
-| `POST /profile/avatar`            | `AvatarRequest` (data URL ≤ 1 MB ou `null`)                                         | `Profile`                                                                           | 401 · 422                                                                              |
-| `POST /profile/password`          | `ChangePasswordRequest`                                                             | `{ ok: true }`                                                                      | 401 · 422 (`fieldErrors.currentPassword`)                                              |
-| `GET /wallets` · `POST /wallets`  | `CreateWalletRequest`                                                               | `WalletsResponse` · 201 `Wallet`                                                    | 401 · 409 CONFLICT (papel ocupado) · 422                                               |
-| `PATCH /wallets/:id`              | `UpdateWalletRequest` (com `version`)                                               | `Wallet`                                                                            | 401 · 404 · 409 CONFLICT (versão) · 422                                                |
+| Método e rota                      | Request                                                                             | Response                                                                            | Erros                                                                                  |
+| ---------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `POST /auth/register`              | `RegisterRequest`                                                                   | 201 `AuthResponse`                                                                  | 422 VALIDATION · 409 EMAIL_TAKEN / USERNAME_TAKEN                                      |
+| `POST /auth/login`                 | `LoginRequest`                                                                      | `AuthResponse`                                                                      | 422 VALIDATION / INVALID_CREDENTIALS                                                   |
+| `GET /auth/session`                | —                                                                                   | `SessionResponse`                                                                   | 401 UNAUTHENTICATED / SESSION_EXPIRED                                                  |
+| `POST /auth/logout`                | —                                                                                   | 204                                                                                 | — (idempotente)                                                                        |
+| `GET /nfts`                        | `q, collections, networks, minPrice, maxPrice, tab, featured, sort, page, pageSize` | `NftListResponse` (+ facetas)                                                       | 400 VALIDATION                                                                         |
+| `GET /nfts/:id`                    | —                                                                                   | `Nft`                                                                               | 404 NOT_FOUND                                                                          |
+| `GET /favorites`                   | —                                                                                   | `FavoritesResponse`                                                                 | 401                                                                                    |
+| `POST · DELETE /favorites/:nftId`  | —                                                                                   | `FavoriteToggleResponse`                                                            | 401 · 404                                                                              |
+| `GET /cart`                        | —                                                                                   | `Cart`                                                                              | 401                                                                                    |
+| `POST /cart/items`                 | `AddCartItemRequest`                                                                | 201 `Cart`                                                                          | 401 · 404 · 409 AVAILABILITY · 422                                                     |
+| `PATCH /cart/items/:id`            | `UpdateCartItemRequest`                                                             | `Cart`                                                                              | 401 · 404 · 409 AVAILABILITY                                                           |
+| `DELETE /cart/items/:id`           | —                                                                                   | `Cart`                                                                              | 401 · 404                                                                              |
+| `POST /cart/merge`                 | `MergeCartRequest` + `Idempotency-Key` opcional                                     | `MergeCartResponse`                                                                 | 401 · 422                                                                              |
+| `POST /quote`                      | `QuoteRequest` (visitante ou logado)                                                | `Quote` (`quoteId`, linhas, `issues`, subtotal, desconto, taxa, total, `expiresAt`) | 422 COUPON_INVALID / COUPON_EXPIRED                                                    |
+| `POST /orders`                     | `CreateOrderRequest` + header `Idempotency-Key`                                     | 201 `Order` (pending) · 200 se reenvio                                              | 400 sem chave · 409 IDEMPOTENCY / QUOTE_STALE / AVAILABILITY (`details.changes`) · 422 |
+| `GET /orders/:id`                  | —                                                                                   | `Order` (com `snapshot` imutável)                                                   | 401 · 404 (também para pedido de outro usuário)                                        |
+| `GET /profile` · `PATCH /profile`  | `UpdateProfileRequest`                                                              | `Profile`                                                                           | 401 · 409 USERNAME_TAKEN / EMAIL_TAKEN · 422                                           |
+| `POST /profile/avatar`             | `AvatarRequest` (data URL ≤ 1 MB ou `null`)                                         | `Profile`                                                                           | 401 · 422                                                                              |
+| `POST /profile/password`           | `ChangePasswordRequest`                                                             | `{ ok: true }`                                                                      | 401 · 422 (`fieldErrors.currentPassword`)                                              |
+| `GET /wallets` · `POST /wallets`   | `CreateWalletRequest`                                                               | `WalletsResponse` · 201 `Wallet`                                                    | 401 · 409 CONFLICT (papel ocupado) · 422                                               |
+| `GET · DELETE /wallets/connection` | —                                                                                   | `WalletConnectionResponse` (`null` = desconectada)                                  | 401                                                                                    |
+| `POST /wallets/connection`         | `ConnectWalletRequest`                                                              | 201 `WalletConnectionResponse`                                                      | 401 · 404 · 409 WALLET_REJECTED · 422 (`fieldErrors.type`)                             |
+| `PATCH /wallets/:id`               | `UpdateWalletRequest` (com `version`)                                               | `Wallet`                                                                            | 401 · 404 · 409 CONFLICT (versão) · 422                                                |
 
 Envelope de erro (`ApiError`): `{ code, message, fieldErrors?, details? }`. Qualquer rota
 pode responder 503 UNAVAILABLE (falha transitória) ou 403 FORBIDDEN conforme o cenário.
@@ -133,6 +135,8 @@ Socket.IO simulado com a interceptação de WebSocket do MSW + `@mswjs/socket.io
 - **Expiração**: qualquer 401 revalida a sessão. Se ela acabou, caem o token e o cache sob
   `['user']`, um aviso aparece e o guard leva ao login com o caminho de volta. O storage privado do
   usuário fica, para ele retomar; entrar com outra conta apaga o dos demais.
+- **Logout com compra em aberto** (tentativa sem resposta ou pedido pendente): pede confirmação, porque
+  sair apaga a `Idempotency-Key` do dispositivo. Guardá-la deixaria dados pessoais após o logout.
 - **Logout**: `POST /auth/logout` (4 s; sem resposta, sai deste dispositivo mesmo assim e avisa),
   apaga token e storage privado, `queryClient.clear()` e remonta a árvore (`key` = época da sessão).
   A remontagem é necessária porque `clear()` solta os observers montados; ela também desmonta o
@@ -144,7 +148,7 @@ Socket.IO simulado com a interceptação de WebSocket do MSW + `@mswjs/socket.io
   nova tentativa. Resposta de uma sessão anterior é descartada (401 tardio, carrinho, perfil).
 - **Formulários** (react-hook-form + zod): usam os schemas dos contratos; `fieldErrors` da API vão
   para os campos e o resto vira alerta do formulário. Refetch não sobrescreve campo editado.
-- O carrinho do visitante continua no dispositivo após o login; o merge é da Fase 5.
+- O carrinho do visitante vai para a conta no primeiro `GET /cart` após o login (abaixo).
 
 ## Dinheiro
 
@@ -169,14 +173,42 @@ Testes unitários: `pnpm test:unit`.
   `min(available, maxPerOrder)` e derivada no render, então um `nft.updated` que reduz o estoque
   ajusta a tela. Se a edição escolhida esgota, a tela avisa e trava a compra.
 - **Comprar** adiciona ao carrinho e vai para `/carrinho`. Visitante: só referências (NFT, edição,
-  quantidade) em `localStorage`; o merge no login é da Fase 5.
+  quantidade) em `localStorage`, até o merge no login.
 
 - **Faixa de preço**: o slider anda em centésimos de ETH (mínimo arredondado para baixo, máximo
   para cima); o valor aplicado segue como string decimal. Faixa invertida na URL é descartada.
 
-## Carrinho, cotação e checkout _(fases 5–6)_
+## Carrinho, cotação e checkout
 
-## Cache, retries e sincronização REST × socket _(fases 2–6)_
+- **Dois carrinhos, uma tela** (`useCart`): servidor para quem tem sessão, `localStorage` (só
+  referências) para visitante. Com sessão e itens do visitante, a query do carrinho faz
+  `POST /cart/merge` no lugar do `GET`: falhou, a tela mostra erro e tenta de novo. A
+  `Idempotency-Key` do merge é persistida por usuário e conteúdo; sem ela, um reenvio após resposta
+  perdida somaria as quantidades outra vez (motivo da mudança no contrato).
+- **Quantidades**: otimistas, em fila (`scope`); só a última resposta é gravada e, em falha, volta a
+  última quantidade confirmada. A fila não sobrevive a um refresh no meio dela.
+- **Cotação**: `POST /quote` é uma query (chave = itens, cupom e rede). Todo total exibido é dela.
+  O cupom é validado por uma cotação antes de ser guardado; se deixar de valer, sai com aviso.
+- **Mudança em tempo real**: `nft.updated` invalida a cotação. O carrinho guarda o último preço visto
+  e mostra "era X → agora Y" até o usuário dispensar (também se mudou com a página fechada); fora
+  do carrinho, um toast. Item sem estoque bloqueia a finalização.
+- **Conexão de carteira**: simulada pela API (`/wallets/connection`), para a recusa vir do mock e não
+  da tela. Vale para uma carteira, um provedor e uma rede; mudou um deles, conecta de novo.
+  `POST /orders` não a exige: é uma trava da interface.
+- **Revisão**: guarda a cotação que o usuário viu. Qualquer diferença (preço, quantidade, estoque,
+  cupom, rede, taxa, total) mostra o diff e exige aceite. Ao confirmar, recota sempre e só envia se
+  nada mudou; o 409 da API cobre o instante final.
+- **Tentativa** (`features/orders/attempt.ts`): chave e corpo vão para o storage privado **antes** do
+  envio. Resposta 4xx definitiva encerra a tentativa; sem resposta, 5xx ou 401, ela fica e a página
+  só oferece "Verificar pedido", que reenvia a mesma chave e o mesmo corpo. Com pedido pendente,
+  `/pagamento` leva a ele. Estado terminal encerra a tentativa e, se confirmado, invalida o carrinho
+  (a API retira só o comprado).
+- **Pedido** (`/pedido/:id`): `order.updated` muda o estado; reconexão refaz a query e há um refetch de
+  15 s enquanto pendente (o evento não atravessa abas no mock). O recibo só existe com
+  `status === 'confirmed'` e usa apenas o `snapshot`.
+- O rascunho do formulário fica em `sessionStorage` por usuário (refresh e sessão expirada).
+
+## Cache, retries e sincronização REST × socket
 
 Defaults atuais (`src/app/query-client.ts`): `staleTime` 30 s, `gcTime` 5 min, 1 retry em
 queries (nunca em 4xx) e nenhum em mutations, sem refetch on focus. A listagem do catálogo não
@@ -187,7 +219,12 @@ a tela abre com skeletons e cada seção cuida do próprio erro.
 | Mutation / evento             | Cache                                                                                 |
 | ----------------------------- | ------------------------------------------------------------------------------------- |
 | Favoritar / desfavoritar      | otimista em `favorites`; rollback só do item; invalida `favorites` ao fim da última   |
-| Adicionar ao carrinho (conta) | grava `cart` com a resposta; invalida `quote`; em erro, invalida o detalhe do NFT     |
+| Adicionar ao carrinho (conta) | grava `cart` com a resposta e invalida `cart`; em erro, invalida o detalhe do NFT     |
+| Quantidade / remoção          | otimista em `cart` (quantidade); grava a última resposta e invalida `cart`            |
+| Cupom                         | grava a cotação validada; o código entra na chave da cotação                          |
+| Conectar / desconectar        | grava `wallet-connection`                                                             |
+| Criar pedido                  | grava `orders/:id`; recusado, invalida `cart` e `quote`                               |
+| `order.updated`               | patch versionado + invalidação do pedido; confirmado, invalida `cart`                 |
 | `nft.updated`                 | patch versionado + invalidação de catálogo e detalhe (ordem, filtros e facetas mudam) |
 | Perfil e avatar               | grava `profile` com a resposta; invalida `session` (nome e avatar do header)          |
 | Salvar carteira               | grava em `wallets` com a resposta; invalida `wallets` (também em erro: 409 de versão) |
@@ -214,39 +251,49 @@ a tela abre com skeletons e cada seção cuida do próprio erro.
 
 ### Desvios do Figma
 
-| Item                            | Figma                             | Implementado                                                                 | Motivo                                                            |
-| ------------------------------- | --------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Escala tipográfica              | ~60 variações                     | 10 tokens (`display` 43/70 … `2xs` 10)                                       | Consistência; orientação do FIGMA.md                              |
-| Texto de erro                   | `#ED1B2E`                         | `#FF4D5C` para texto (o vermelho original segue em fundos)                   | 4,39:1 sobre ink; o novo dá 5,9:1                                 |
-| Ícones                          | Iconly (Curved)                   | lucide-react                                                                 | Já vem com o shadcn                                               |
-| Ícones do footer                | Letras "W", "C", "D" nos círculos | ShieldCheck, Palette, BellRing                                               | Parecem glifos de ícone faltando                                  |
-| Redes sociais                   | Ícones do pacote                  | Paths do simple-icons (CC0) inline; LinkedIn desenhado à mão                 | simple-icons removeu o LinkedIn; inline evita 5 MB no bundle      |
-| Menu do header                  | Desalinhado com o logo            | Centralizado verticalmente; ativo com barra de 3px sobre o divisor           | Problema conhecido do layout                                      |
-| Divisor do header               | —                                 | token `border-soft`                                                          | Tom mais próximo do PNG                                           |
-| Navegação mobile                | Só tab bar inferior               | Tab bar **e** barra superior (logo, busca, carrinho, menu) com drawer        | Acesso a Criadores/Aprenda/Carteiras e ao login no mobile         |
-| Botão central da tab bar (scan) | Ação de scan                      | Toast "em breve"                                                             | Fora do escopo                                                    |
-| Busca no desktop                | Só o ícone no header              | Campo acima da grade; o ícone leva o foco até ele                            | O layout não desenha o campo                                      |
-| Título do hero no mobile        | "Seja dono da cultura digital"    | Mesmo título do desktop, no card do mobile                                   | Um único `h1`                                                     |
-| Destaques do hero               | 3 pontos sem estado               | 3 botões; o ativo é mais largo; sem autoplay                                 | Teclado e WCAG 2.2.2                                              |
-| Filtros                         | Uma linha colorida                | Checkbox (várias opções) com ícone de confirmação                            | Filtros combináveis; estado não só por cor                        |
-| Grade do catálogo               | Cards irregulares                 | Frame 206 em todos; 3 colunas a partir de 768px                              | Problema conhecido do layout                                      |
-| Ações no hover do card          | Carrinho, favoritar, ver          | Favoritar; o card inteiro leva ao detalhe                                    | Comprar exige escolher a edição                                   |
-| Preço na faixa                  | "0,02 - 12,30"                    | "0.02 - 12.30"                                                               | Mesmo separador dos outros preços                                 |
-| Contrato e direitos autorais    | Textos trocados                   | Cada texto no seu rótulo, com dados da API                                   | Erro do layout                                                    |
-| Galeria do detalhe              | 4 miniaturas iguais               | As imagens que a API devolve (2)                                             | Sem repetir dado falso                                            |
-| Carrinho no detalhe (desktop)   | Só Comprar e Favoritar            | Botão extra só para adicionar, como no mobile                                | Continuar navegando                                               |
-| Mais desta coleção              | Carrossel com pontos              | Até 5 cards (4 no mobile), sem carrossel                                     | Cabe na linha                                                     |
-| Comentários e blog              | Conteúdo não definido             | Nota média; "Ler mais" mostra "em breve"                                     | Fora do escopo                                                    |
-| Detalhe no mobile               | Imagem sob o painel               | Painel depois da imagem e das miniaturas; barra de compra fixa               | A arte inteira fica visível                                       |
-| Login e cadastro                | Modal sem backdrop                | Dialog com backdrop de 60%; tela cheia no mobile, com botão de fechar        | Problema conhecido do layout; saída sem login                     |
-| Campos do login e do cadastro   | Só placeholder                    | Placeholder + label para leitores de tela                                    | Acessibilidade                                                    |
-| Ícone do Facebook               | "f" solto                         | Marca oficial atual                                                          | Mesmo path do footer                                              |
-| Botão Entrar com sessão         | Sempre "Entrar"                   | Nome (e avatar) do usuário, leva ao perfil                                   | O layout não desenha o estado logado                              |
-| Nome ENS e apelido no perfil    | Obrigatórios                      | Opcionais                                                                    | O contrato aceita nulo; não travar a troca de senha de conta nova |
-| Salvar do perfil                | Um botão                          | Um botão, duas requisições (dados e senha); o avatar salva na escolha        | Endpoints separados                                               |
-| Perfil e carteiras no mobile    | Sem frame                         | Menu lateral vira faixa rolável; campos em uma coluna                        | Adaptação                                                         |
-| Carteira secundária             | "Adicionar"                       | Adicionar/Editar/Cancelar abrem o formulário; "Igual à principal" é checkbox | Estados não desenhados                                            |
-| Gutter mobile                   | 24px                              | 24px (`container-page`)                                                      | —                                                                 |
+| Item                                     | Figma                             | Implementado                                                                 | Motivo                                                            |
+| ---------------------------------------- | --------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Escala tipográfica                       | ~60 variações                     | 10 tokens (`display` 43/70 … `2xs` 10)                                       | Consistência; orientação do FIGMA.md                              |
+| Texto de erro                            | `#ED1B2E`                         | `#FF4D5C` para texto (o vermelho original segue em fundos)                   | 4,39:1 sobre ink; o novo dá 5,9:1                                 |
+| Ícones                                   | Iconly (Curved)                   | lucide-react                                                                 | Já vem com o shadcn                                               |
+| Ícones do footer                         | Letras "W", "C", "D" nos círculos | ShieldCheck, Palette, BellRing                                               | Parecem glifos de ícone faltando                                  |
+| Redes sociais                            | Ícones do pacote                  | Paths do simple-icons (CC0) inline; LinkedIn desenhado à mão                 | simple-icons removeu o LinkedIn; inline evita 5 MB no bundle      |
+| Menu do header                           | Desalinhado com o logo            | Centralizado verticalmente; ativo com barra de 3px sobre o divisor           | Problema conhecido do layout                                      |
+| Divisor do header                        | —                                 | token `border-soft`                                                          | Tom mais próximo do PNG                                           |
+| Navegação mobile                         | Só tab bar inferior               | Tab bar **e** barra superior (logo, busca, carrinho, menu) com drawer        | Acesso a Criadores/Aprenda/Carteiras e ao login no mobile         |
+| Botão central da tab bar (scan)          | Ação de scan                      | Toast "em breve"                                                             | Fora do escopo                                                    |
+| Busca no desktop                         | Só o ícone no header              | Campo acima da grade; o ícone leva o foco até ele                            | O layout não desenha o campo                                      |
+| Título do hero no mobile                 | "Seja dono da cultura digital"    | Mesmo título do desktop, no card do mobile                                   | Um único `h1`                                                     |
+| Destaques do hero                        | 3 pontos sem estado               | 3 botões; o ativo é mais largo; sem autoplay                                 | Teclado e WCAG 2.2.2                                              |
+| Filtros                                  | Uma linha colorida                | Checkbox (várias opções) com ícone de confirmação                            | Filtros combináveis; estado não só por cor                        |
+| Grade do catálogo                        | Cards irregulares                 | Frame 206 em todos; 3 colunas a partir de 768px                              | Problema conhecido do layout                                      |
+| Ações no hover do card                   | Carrinho, favoritar, ver          | Favoritar; o card inteiro leva ao detalhe                                    | Comprar exige escolher a edição                                   |
+| Preço na faixa                           | "0,02 - 12,30"                    | "0.02 - 12.30"                                                               | Mesmo separador dos outros preços                                 |
+| Contrato e direitos autorais             | Textos trocados                   | Cada texto no seu rótulo, com dados da API                                   | Erro do layout                                                    |
+| Galeria do detalhe                       | 4 miniaturas iguais               | As imagens que a API devolve (2)                                             | Sem repetir dado falso                                            |
+| Carrinho no detalhe (desktop)            | Só Comprar e Favoritar            | Botão extra só para adicionar, como no mobile                                | Continuar navegando                                               |
+| Mais desta coleção                       | Carrossel com pontos              | Até 5 cards (4 no mobile), sem carrossel                                     | Cabe na linha                                                     |
+| Comentários e blog                       | Conteúdo não definido             | Nota média; "Ler mais" mostra "em breve"                                     | Fora do escopo                                                    |
+| Detalhe no mobile                        | Imagem sob o painel               | Painel depois da imagem e das miniaturas; barra de compra fixa               | A arte inteira fica visível                                       |
+| Login e cadastro                         | Modal sem backdrop                | Dialog com backdrop de 60%; tela cheia no mobile, com botão de fechar        | Problema conhecido do layout; saída sem login                     |
+| Campos do login e do cadastro            | Só placeholder                    | Placeholder + label para leitores de tela                                    | Acessibilidade                                                    |
+| Ícone do Facebook                        | "f" solto                         | Marca oficial atual                                                          | Mesmo path do footer                                              |
+| Botão Entrar com sessão                  | Sempre "Entrar"                   | Nome (e avatar) do usuário, leva ao perfil                                   | O layout não desenha o estado logado                              |
+| Nome ENS e apelido no perfil             | Obrigatórios                      | Opcionais                                                                    | O contrato aceita nulo; não travar a troca de senha de conta nova |
+| Salvar do perfil                         | Um botão                          | Um botão, duas requisições (dados e senha); o avatar salva na escolha        | Endpoints separados                                               |
+| Perfil e carteiras no mobile             | Sem frame                         | Menu lateral vira faixa rolável; campos em uma coluna                        | Adaptação                                                         |
+| Carteira secundária                      | "Adicionar"                       | Adicionar/Editar/Cancelar abrem o formulário; "Igual à principal" é checkbox | Estados não desenhados                                            |
+| Resumo do carrinho no mobile             | Painel fixo                       | Painel no fluxo da página                                                    | Fixo, cobriria quase metade da tela                               |
+| Sugestões do carrinho                    | Carrossel com pontos              | Até 5 cards (4 no mobile)                                                    | Cabe na linha                                                     |
+| Edição no carrinho e no pagamento        | Só o ID do token (desktop)        | ID e edição                                                                  | Duas edições do mesmo NFT seriam iguais                           |
+| Endereço, secundária e tipo no pagamento | Editáveis                         | Somente leitura, da carteira escolhida                                       | A compra usa carteiras cadastradas                                |
+| Usar outra carteira?                     | Um radio                          | Lista das carteiras cadastradas (primeiro no mobile)                         | Frame mobile                                                      |
+| Provedores                               | 1º radio com três nomes           | WalletConnect, MetaMask, Coinbase                                            | Problema conhecido do layout                                      |
+| Confirmar compra                         | Botão único                       | "Revisar compra" abre a revisão, que confirma                                | Revisão exigida no enunciado                                      |
+| Conexão de carteira                      | Não desenhada                     | Estado + Conectar/Desconectar                                                | Exigida no enunciado                                              |
+| Confirmação                              | Só o cartão                       | Cartão com header e footer; pendente e recusado no mesmo cartão              | Estados não desenhados                                            |
+| Ver no Etherscan                         | Link                              | Link + aviso de transação simulada; nome por rede                            | Não aparentar sucesso real                                        |
+| Gutter mobile                            | 24px                              | 24px (`container-page`)                                                      | —                                                                 |
 
 ## Limitações conhecidas _(fase 10)_
 

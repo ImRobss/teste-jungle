@@ -6,8 +6,8 @@ Desafio frontend (enunciado em [`docs/CHALLENGE.md`](docs/CHALLENGE.md), plano e
 
 **Aplicação publicada:** https://teste-jungle-gilt.vercel.app
 
-> Fases 0–4 e 7 entregues: fundação, design system, contratos, mocks, tempo real, catálogo, sessão,
-> perfil e carteiras. Carrinho e compra entram nas fases 5–6.
+> Fases 0–7 entregues: fundação, design system, contratos, mocks, tempo real, catálogo, sessão,
+> carrinho, compra, perfil e carteiras.
 
 ## Requisitos
 
@@ -69,6 +69,7 @@ O MSW simula a API REST e o Socket.IO no browser, com estado persistido em `loca
 | `unauthorized`           | 401 nas rotas privadas                                                                       |
 | `forbidden`              | 403 nas rotas privadas                                                                       |
 | `register-conflict`      | Cadastro retorna 409 `EMAIL_TAKEN` (cadastrar um e-mail existente também gera)               |
+| `wallet-rejected`        | A 1ª conexão de carteira é recusada (409 `WALLET_REJECTED`); a seguinte conecta              |
 | `checkout-price-changed` | Ao confirmar, o preço do 1º item sobe 10% (`nft.updated`) e o pedido volta 409               |
 | `checkout-sold-out`      | Ao confirmar, a edição do 1º item esgota (`nft.updated`) e o pedido volta 409                |
 | `order-timeout`          | 1ª tentativa cria o pedido e nunca responde (timeout); reenvio com a mesma chave o recupera  |
