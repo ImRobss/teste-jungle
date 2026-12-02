@@ -13,7 +13,6 @@ dist
 /blob-report/
 /playwright/.cache/
 /.lighthouseci/
-/lighthouse/reports/
 
 # Editors / OS
 .vscode/*
