@@ -31,6 +31,8 @@ export function AvatarField({
   const [error, setError] = useState<string | null>(null)
   const errorId = useId()
   const avatar = useSetAvatar(session)
+  // A ref, not state: picking a file and removing in the same frame must not both be sent.
+  const locked = useRef(false)
 
   function send(dataUrl: string | null) {
     const parsed = AvatarRequestSchema.safeParse({ dataUrl })
@@ -38,6 +40,8 @@ export function AvatarField({
       setError(parsed.error.issues[0]?.message ?? 'Imagem inválida')
       return
     }
+    if (locked.current) return
+    locked.current = true
     setError(null)
     avatar.mutate(parsed.data, {
       onSuccess: () => {
@@ -46,6 +50,9 @@ export function AvatarField({
         if (!dataUrl) changeRef.current?.focus()
       },
       onError: (e) => setError(`Não foi possível salvar o avatar. ${e.message}`),
+      onSettled: () => {
+        locked.current = false
+      },
     })
   }
 
