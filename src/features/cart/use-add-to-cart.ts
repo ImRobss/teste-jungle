@@ -1,0 +1,41 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+
+import { apiClient } from '@/shared/api'
+import { apiPaths, CartSchema, type AddCartItemRequest } from '@/shared/contracts'
+import { queryKeys } from '@/shared/query/keys'
+import { useSession } from '@/shared/session'
+
+import { addToGuestCart } from './guest-cart'
+
+interface AddToCart {
+  line: AddCartItemRequest
+  /** Availability/per-order limit of the edition (visitor cart; the API checks it when logged in). */
+  limit: number
+}
+
+/** Server cart when logged in; device cart for visitors. */
+export function useAddToCart() {
+  const qc = useQueryClient()
+  const { session, isPending: sessionPending } = useSession()
+  const userId = session?.user.id ?? null
+
+  const mutation = useMutation({
+    mutationFn: async ({ line, limit }: AddToCart) => {
+      if (!userId) {
+        if (!addToGuestCart(line, limit)) {
+          throw new Error(`O limite desta edição é ${limit}, contando o que já está no carrinho.`)
+        }
+        return
+      }
+      const res = await apiClient.post(apiPaths.cartItems, line)
+      qc.setQueryData(queryKeys.user(userId).cart(), CartSchema.parse(res.data))
+    },
+    onSuccess: async () => {
+      if (userId) await qc.invalidateQueries({ queryKey: queryKeys.user(userId).quotes() })
+    },
+    onError: (_error, { line }) =>
+      // Over stock: show the current availability.
+      qc.invalidateQueries({ queryKey: queryKeys.nft.detail(line.nftId) }),
+  })
+  return { mutate: mutation.mutate, busy: mutation.isPending || sessionPending }
+}
