@@ -3,7 +3,7 @@ import { useId, useState } from 'react'
 
 import { CollectionSchema, NetworkSchema, type NftListResponse } from '@/shared/contracts'
 import { cn } from '@/shared/lib/utils'
-import { compare, formatEth, fromHundredths, toHundredths } from '@/shared/money'
+import { formatEth, fromHundredths, toHundredths } from '@/shared/money'
 import { Button } from '@/shared/ui/button'
 import { Skeleton, SkeletonGroup } from '@/shared/ui/skeleton'
 import { Slider } from '@/shared/ui/slider'
@@ -83,11 +83,13 @@ function PriceFilter({
   const low = toHundredths(range.min, 'floor')
   const high = Math.max(toHundredths(range.max, 'ceil'), low + 1)
   const clamp = (n: number) => Math.min(Math.max(n, low), high)
-  const [value, setValue] = useState([
-    clamp(min ? toHundredths(min, 'floor') : low),
-    clamp(max ? toHundredths(max, 'ceil') : high),
-  ])
-  const [from = low, to = high] = value
+  // null = no bound: the thumb follows the catalog range if an event moves it.
+  const [bounds, setBounds] = useState({
+    min: min ? toHundredths(min, 'floor') : null,
+    max: max ? toHundredths(max, 'ceil') : null,
+  })
+  const from = clamp(bounds.min ?? low)
+  const to = clamp(bounds.max ?? high)
   const text = (n: number) => formatEth(fromHundredths(n), { unit: false })
 
   return (
@@ -101,7 +103,9 @@ function PriceFilter({
           min={low}
           max={high}
           step={1}
-          onValueChange={setValue}
+          onValueChange={([a = low, b = high]) =>
+            setBounds({ min: a > low ? a : null, max: b < high ? b : null })
+          }
           thumbLabels={['Preço mínimo', 'Preço máximo']}
           valueText={(n) => formatEth(fromHundredths(n))}
         />
@@ -128,7 +132,6 @@ function FilterPanel({ facets }: { facets: Facets }) {
   const { search, setFilter, clearFilters } = useCatalogSearch()
   const { minPrice, maxPrice } = search
   const hasFilters = countActiveFilters(search) > 0
-  const inverted = minPrice && maxPrice && compare(minPrice, maxPrice) > 0
 
   return (
     <div className="flex flex-col gap-8">
@@ -145,10 +148,10 @@ function FilterPanel({ facets }: { facets: Facets }) {
       />
       <PriceFilter
         // Remounts with the URL values when they change elsewhere (history, clear).
-        key={`${minPrice}|${maxPrice}|${facets.priceRange.min}|${facets.priceRange.max}`}
+        key={`${minPrice}|${maxPrice}`}
         range={facets.priceRange}
-        min={inverted ? undefined : minPrice}
-        max={inverted ? undefined : maxPrice}
+        min={minPrice}
+        max={maxPrice}
         onApply={(min, max) => setFilter({ minPrice: min, maxPrice: max })}
       />
       <FacetList

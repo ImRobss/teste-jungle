@@ -12,6 +12,7 @@ import {
   type NftSort,
   type NftTab,
 } from '@/shared/contracts'
+import { compare } from '@/shared/money'
 
 /** Comma-separated list in the URL, array in code. Unknown values are dropped. */
 const csv = <T extends string>(values: readonly T[]) =>
@@ -57,7 +58,12 @@ export interface CatalogSearch {
 export function validateCatalogSearch(raw: Record<string, unknown>): CatalogSearch {
   // Every key is returned, even when undefined: the router merges this over the raw params, so a
   // missing key would let an invalid value from the URL through.
-  return catalogSearchSchema.parse(raw)
+  const search = catalogSearchSchema.parse(raw)
+  // An inverted range (hand-typed) is as invalid as a malformed one: dropped.
+  const { minPrice, maxPrice } = search
+  return minPrice && maxPrice && compare(minPrice, maxPrice) > 0
+    ? { ...search, minPrice: undefined, maxPrice: undefined }
+    : search
 }
 
 export interface CatalogListParams {

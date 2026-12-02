@@ -28,6 +28,11 @@ describe('catalog search params', () => {
     expect(toListParams(search)).toMatchObject({ q: '', tab: 'all', sort: 'recent', page: 1 })
   })
 
+  it('drops an inverted price range (compared as decimals, not text)', () => {
+    expect(read('?minPrice=10&maxPrice=9&q=ape')).toEqual({ q: 'ape' })
+    expect(read('?minPrice=9&maxPrice=10')).toEqual({ minPrice: '9', maxPrice: '10' })
+  })
+
   it('restarts the pagination when a filter changes', () => {
     expect(withFilter(read('?page=3&q=ape'), { networks: ['solana'] })).toEqual({
       q: 'ape',
