@@ -10,16 +10,28 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthRouteImport } from './routes/_auth'
+import { Route as PrivateRouteImport } from './routes/_private'
 import { Route as CarrinhoRouteImport } from './routes/carrinho'
-import { Route as CarteirasRouteImport } from './routes/carteiras'
-import { Route as FavoritosRouteImport } from './routes/favoritos'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as PerfilRouteImport } from './routes/perfil'
+import { Route as AuthCadastroRouteImport } from './routes/_auth/cadastro'
+import { Route as AuthLoginRouteImport } from './routes/_auth/login'
+import { Route as PrivateContaRouteImport } from './routes/_private/_conta'
+import { Route as PrivateFavoritosRouteImport } from './routes/_private/favoritos'
 import { Route as NftNftIdRouteImport } from './routes/nft/$nftId'
+import { Route as PrivateContaCarteirasRouteImport } from './routes/_private/_conta/carteiras'
+import { Route as PrivateContaPerfilRouteImport } from './routes/_private/_conta/perfil'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/_auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivateRoute = PrivateRouteImport.update({
+  id: '/_private',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CarrinhoRoute = CarrinhoRouteImport.update({
@@ -27,97 +39,116 @@ const CarrinhoRoute = CarrinhoRouteImport.update({
   path: '/carrinho',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CarteirasRoute = CarteirasRouteImport.update({
-  id: '/carteiras',
-  path: '/carteiras',
-  getParentRoute: () => rootRouteImport,
+const AuthCadastroRoute = AuthCadastroRouteImport.update({
+  id: '/cadastro',
+  path: '/cadastro',
+  getParentRoute: () => AuthRoute,
 } as any)
-const FavoritosRoute = FavoritosRouteImport.update({
-  id: '/favoritos',
-  path: '/favoritos',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LoginRoute = LoginRouteImport.update({
+const AuthLoginRoute = AuthLoginRouteImport.update({
   id: '/login',
   path: '/login',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthRoute,
 } as any)
-const PerfilRoute = PerfilRouteImport.update({
-  id: '/perfil',
-  path: '/perfil',
-  getParentRoute: () => rootRouteImport,
+const PrivateContaRoute = PrivateContaRouteImport.update({
+  id: '/_conta',
+  getParentRoute: () => PrivateRoute,
+} as any)
+const PrivateFavoritosRoute = PrivateFavoritosRouteImport.update({
+  id: '/favoritos',
+  path: '/favoritos',
+  getParentRoute: () => PrivateRoute,
 } as any)
 const NftNftIdRoute = NftNftIdRouteImport.update({
   id: '/nft/$nftId',
   path: '/nft/$nftId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivateContaCarteirasRoute = PrivateContaCarteirasRouteImport.update({
+  id: '/carteiras',
+  path: '/carteiras',
+  getParentRoute: () => PrivateContaRoute,
+} as any)
+const PrivateContaPerfilRoute = PrivateContaPerfilRouteImport.update({
+  id: '/perfil',
+  path: '/perfil',
+  getParentRoute: () => PrivateContaRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/carrinho': typeof CarrinhoRoute
-  '/carteiras': typeof CarteirasRoute
-  '/favoritos': typeof FavoritosRoute
-  '/login': typeof LoginRoute
-  '/perfil': typeof PerfilRoute
+  '/cadastro': typeof AuthCadastroRoute
+  '/login': typeof AuthLoginRoute
+  '/favoritos': typeof PrivateFavoritosRoute
   '/nft/$nftId': typeof NftNftIdRoute
+  '/carteiras': typeof PrivateContaCarteirasRoute
+  '/perfil': typeof PrivateContaPerfilRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/carrinho': typeof CarrinhoRoute
-  '/carteiras': typeof CarteirasRoute
-  '/favoritos': typeof FavoritosRoute
-  '/login': typeof LoginRoute
-  '/perfil': typeof PerfilRoute
+  '/cadastro': typeof AuthCadastroRoute
+  '/login': typeof AuthLoginRoute
+  '/favoritos': typeof PrivateFavoritosRoute
   '/nft/$nftId': typeof NftNftIdRoute
+  '/carteiras': typeof PrivateContaCarteirasRoute
+  '/perfil': typeof PrivateContaPerfilRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_auth': typeof AuthRouteWithChildren
+  '/_private': typeof PrivateRouteWithChildren
   '/carrinho': typeof CarrinhoRoute
-  '/carteiras': typeof CarteirasRoute
-  '/favoritos': typeof FavoritosRoute
-  '/login': typeof LoginRoute
-  '/perfil': typeof PerfilRoute
+  '/_auth/cadastro': typeof AuthCadastroRoute
+  '/_auth/login': typeof AuthLoginRoute
+  '/_private/_conta': typeof PrivateContaRouteWithChildren
+  '/_private/favoritos': typeof PrivateFavoritosRoute
   '/nft/$nftId': typeof NftNftIdRoute
+  '/_private/_conta/carteiras': typeof PrivateContaCarteirasRoute
+  '/_private/_conta/perfil': typeof PrivateContaPerfilRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/carrinho'
-    | '/carteiras'
-    | '/favoritos'
+    | '/cadastro'
     | '/login'
-    | '/perfil'
+    | '/favoritos'
     | '/nft/$nftId'
+    | '/carteiras'
+    | '/perfil'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/carrinho'
-    | '/carteiras'
-    | '/favoritos'
+    | '/cadastro'
     | '/login'
-    | '/perfil'
+    | '/favoritos'
     | '/nft/$nftId'
+    | '/carteiras'
+    | '/perfil'
   id:
     | '__root__'
     | '/'
+    | '/_auth'
+    | '/_private'
     | '/carrinho'
-    | '/carteiras'
-    | '/favoritos'
-    | '/login'
-    | '/perfil'
+    | '/_auth/cadastro'
+    | '/_auth/login'
+    | '/_private/_conta'
+    | '/_private/favoritos'
     | '/nft/$nftId'
+    | '/_private/_conta/carteiras'
+    | '/_private/_conta/perfil'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthRoute: typeof AuthRouteWithChildren
+  PrivateRoute: typeof PrivateRouteWithChildren
   CarrinhoRoute: typeof CarrinhoRoute
-  CarteirasRoute: typeof CarteirasRoute
-  FavoritosRoute: typeof FavoritosRoute
-  LoginRoute: typeof LoginRoute
-  PerfilRoute: typeof PerfilRoute
   NftNftIdRoute: typeof NftNftIdRoute
 }
 
@@ -130,6 +161,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_auth': {
+      id: '/_auth'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_private': {
+      id: '/_private'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof PrivateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/carrinho': {
       id: '/carrinho'
       path: '/carrinho'
@@ -137,33 +182,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CarrinhoRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/carteiras': {
-      id: '/carteiras'
-      path: '/carteiras'
-      fullPath: '/carteiras'
-      preLoaderRoute: typeof CarteirasRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_auth/cadastro': {
+      id: '/_auth/cadastro'
+      path: '/cadastro'
+      fullPath: '/cadastro'
+      preLoaderRoute: typeof AuthCadastroRouteImport
+      parentRoute: typeof AuthRoute
     }
-    '/favoritos': {
-      id: '/favoritos'
-      path: '/favoritos'
-      fullPath: '/favoritos'
-      preLoaderRoute: typeof FavoritosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
+    '/_auth/login': {
+      id: '/_auth/login'
       path: '/login'
       fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthLoginRouteImport
+      parentRoute: typeof AuthRoute
     }
-    '/perfil': {
-      id: '/perfil'
-      path: '/perfil'
-      fullPath: '/perfil'
-      preLoaderRoute: typeof PerfilRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_private/_conta': {
+      id: '/_private/_conta'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof PrivateContaRouteImport
+      parentRoute: typeof PrivateRoute
+    }
+    '/_private/favoritos': {
+      id: '/_private/favoritos'
+      path: '/favoritos'
+      fullPath: '/favoritos'
+      preLoaderRoute: typeof PrivateFavoritosRouteImport
+      parentRoute: typeof PrivateRoute
     }
     '/nft/$nftId': {
       id: '/nft/$nftId'
@@ -172,16 +217,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NftNftIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_private/_conta/carteiras': {
+      id: '/_private/_conta/carteiras'
+      path: '/carteiras'
+      fullPath: '/carteiras'
+      preLoaderRoute: typeof PrivateContaCarteirasRouteImport
+      parentRoute: typeof PrivateContaRoute
+    }
+    '/_private/_conta/perfil': {
+      id: '/_private/_conta/perfil'
+      path: '/perfil'
+      fullPath: '/perfil'
+      preLoaderRoute: typeof PrivateContaPerfilRouteImport
+      parentRoute: typeof PrivateContaRoute
+    }
   }
 }
 
+interface AuthRouteChildren {
+  AuthCadastroRoute: typeof AuthCadastroRoute
+  AuthLoginRoute: typeof AuthLoginRoute
+}
+
+const AuthRouteChildren: AuthRouteChildren = {
+  AuthCadastroRoute: AuthCadastroRoute,
+  AuthLoginRoute: AuthLoginRoute,
+}
+
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
+
+interface PrivateContaRouteChildren {
+  PrivateContaCarteirasRoute: typeof PrivateContaCarteirasRoute
+  PrivateContaPerfilRoute: typeof PrivateContaPerfilRoute
+}
+
+const PrivateContaRouteChildren: PrivateContaRouteChildren = {
+  PrivateContaCarteirasRoute: PrivateContaCarteirasRoute,
+  PrivateContaPerfilRoute: PrivateContaPerfilRoute,
+}
+
+const PrivateContaRouteWithChildren = PrivateContaRoute._addFileChildren(
+  PrivateContaRouteChildren,
+)
+
+interface PrivateRouteChildren {
+  PrivateContaRoute: typeof PrivateContaRouteWithChildren
+  PrivateFavoritosRoute: typeof PrivateFavoritosRoute
+}
+
+const PrivateRouteChildren: PrivateRouteChildren = {
+  PrivateContaRoute: PrivateContaRouteWithChildren,
+  PrivateFavoritosRoute: PrivateFavoritosRoute,
+}
+
+const PrivateRouteWithChildren =
+  PrivateRoute._addFileChildren(PrivateRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthRoute: AuthRouteWithChildren,
+  PrivateRoute: PrivateRouteWithChildren,
   CarrinhoRoute: CarrinhoRoute,
-  CarteirasRoute: CarteirasRoute,
-  FavoritosRoute: FavoritosRoute,
-  LoginRoute: LoginRoute,
-  PerfilRoute: PerfilRoute,
   NftNftIdRoute: NftNftIdRoute,
 }
 export const routeTree = rootRouteImport
