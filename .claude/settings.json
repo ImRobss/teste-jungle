@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(pnpm install)",
+      "Bash(pnpm dev*)",
+      "Bash(pnpm build*)",
+      "Bash(pnpm preview*)",
+      "Bash(pnpm typecheck*)",
+      "Bash(pnpm lint*)",
+      "Bash(pnpm format*)",
+      "Bash(pnpm test*)",
+      "Bash(pnpm lighthouse*)",
+      "Bash(pnpm exec playwright *)",
+      "Bash(pnpm exec tsc *)",
+      "Bash(pnpm exec eslint *)",
+      "Bash(pnpm dlx shadcn@latest add *)",
+      "Bash(npx playwright *)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)",
+      "Bash(git branch*)",
+      "Bash(git switch *)",
+      "Bash(git checkout -b *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git stash*)",
+      "Bash(git worktree *)",
+      "Bash(git merge *)",
+      "Edit(src/**)",
+      "Edit(e2e/**)",
+      "Edit(public/**)",
+      "Edit(lighthouse/**)",
+      "Edit(README.md)",
+      "Edit(ARCHITECTURE.md)"
+    ],
+    "ask": [
+      "Bash(git push*)",
+      "Bash(vercel*)",
+      "Bash(pnpm add *)",
+      "Bash(pnpm remove *)",
+      "Edit(package.json)",
+      "Edit(.claude/skills/**)",
+      "Edit(.claude/agents/**)",
+      "Edit(CLAUDE.md)",
+      "Edit(docs/PLANO.md)",
+      "Edit(docs/FIGMA.md)"
+    ],
+    "deny": [
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean -f*)",
+      "Bash(rm -rf *)",
+      "Edit(docs/CHALLENGE.md)",
+      "Edit(docs/figma/**)",
+      "Edit(e2e/**/*-snapshots/**)",
+      "Edit(.claude/settings.json)",
+      "Edit(.claude/hooks/**)",
+      "Read(.env)",
+      "Read(.env.*.local)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-code.mjs\"",
+            "timeout": 15,
+            "statusMessage": "Checando guardrails do código"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/verify-on-stop.mjs\"",
+            "timeout": 180,
+            "statusMessage": "Rodando typecheck e lint"
+          }
+        ]
+      }
+    ]
+  }
+}
