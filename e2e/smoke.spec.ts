@@ -151,8 +151,8 @@ test.describe('navigation', () => {
     for (let i = 0; i < 12; i++) await page.keyboard.press('Tab')
     expect(await drawer.evaluate((el) => el.contains(document.activeElement))).toBe(true)
 
-    await drawer.getByRole('link', { name: 'Carteiras' }).click()
-    await expect(page).toHaveURL(/\/carteiras$/)
+    await drawer.getByRole('link', { name: 'Carrinho' }).click()
+    await expect(page).toHaveURL(/\/carrinho$/)
     await expect(drawer).toBeHidden()
 
     // Esc closes and returns focus to the trigger.

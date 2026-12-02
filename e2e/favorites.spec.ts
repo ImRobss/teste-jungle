@@ -96,12 +96,12 @@ test('[3] sessão expirada: favoritos somem e a rota volta ao login', async ({ p
   await page.getByRole('button', { name: 'Favoritar Emerald Ape #042' }).click()
   await expect(page).toHaveURL(/\/login\?redirect=%2Ffavoritos/)
   // In-app navigation (no reload): the private cache itself must be gone.
-  await page.getByRole('link', { name: 'Kurio, página inicial' }).click()
+  await page.getByRole('button', { name: 'Fechar' }).click()
+  await expect(page).toHaveURL('/')
   await expect(heart(page, 'Emerald Ape #042')).toHaveAttribute('aria-pressed', 'false')
 })
 
-// Covers the persisted data only (`loginAs` reloads). Switching users without a reload needs the
-// login/logout UI of phase 3.
+// Persisted data (`loginAs` reloads). Switching users without a reload: auth.spec.ts.
 test('[3] após recarregar com outra conta, os favoritos são os dela', async ({ page, mock }) => {
   await mock.loginAs('ana@kurio.dev')
   await expect(heart(page, 'Emerald Ape #042')).toHaveAttribute('aria-pressed', 'true')
