@@ -1,6 +1,6 @@
 # Arquitetura
 
-> Cobre as Fases 0–2 e 4. As seções marcadas com _(fase N)_ são preenchidas quando a fase é entregue.
+> Cobre as Fases 0–4 e 7. As seções marcadas com _(fase N)_ são preenchidas quando a fase é entregue.
 
 ## Visão geral
 
@@ -52,7 +52,7 @@ Envelope de erro (`ApiError`): `{ code, message, fieldErrors?, details? }`. Qual
 pode responder 503 UNAVAILABLE (falha transitória) ou 403 FORBIDDEN conforme o cenário.
 O `apiClient` converte toda falha em `ApiRequestError` (status 0 = sem conexão/timeout).
 Login inválido usa 422, não 401: o 401 fica reservado para "sessão inválida", que dispara o
-redirecionamento para o login _(fase 3)_.
+redirecionamento para o login.
 
 ### Eventos Socket.IO
 
@@ -121,21 +121,30 @@ Socket.IO simulado com a interceptação de WebSocket do MSW + `@mswjs/socket.io
 - Queda simulada (`dropConnection`) fecha as conexões e recusa as novas com `error` + `close`,
   como um handshake que falhou; o cliente tenta de novo com backoff (0,5 s a 3 s).
 
-## Sessão e isolamento por usuário _(fase 3)_
+## Sessão e isolamento por usuário
 
-Base já pronta: `src/shared/query/keys.ts` monta todas as query keys. Dados privados ficam
-sob `['user', userId, …]`, então dois usuários nunca compartilham entrada de cache e
-`removeQueries({ queryKey: queryKeys.user(id).all })` derruba tudo de um usuário. Chaves de
-storage privado seguem o mesmo escopo (`storageKeys.user(userId, name)`).
-
-A Fase 4 antecipou só a base que os favoritos exigem (`src/shared/session`): token no
-`localStorage`, header `Authorization` no `apiClient`, `GET /auth/session` como query e socket
-autenticado. Qualquer 401 revalida a sessão (`src/app/query-client.ts`); se ela acabou, o token
-e todo o cache sob `['user']` são descartados. `/favoritos` usa `beforeLoad` e volta para
-`/login?redirect=…`. Falha de rede ou 5xx ao verificar a sessão não vira "visitante": o token fica e um aviso
-oferece nova tentativa. Resposta de uma sessão anterior é descartada (401 tardio, carrinho).
-Pendências da Fase 3: formulários e logout; login e logout precisam atualizar a query `session`
-na hora, porque o guard lê o cache; e um listener de `storage` para troca de token em outra aba.
+- **Chaves**: `src/shared/query/keys.ts` monta todas as query keys. Dados privados ficam sob
+  `['user', userId, …]` e o storage privado em `kurio:user:<userId>:…`.
+- **Token** no `localStorage`, header `Authorization` no `apiClient`, `GET /auth/session` como query
+  (refresh recupera a sessão) e socket autenticado.
+- **Guard**: toda rota privada fica sob o layout `_private`, cujo `beforeLoad` manda o visitante para
+  `/login?redirect=…`. `redirect` só aceita caminho interno. Login e cadastro entram, gravam a
+  sessão no cache (o guard lê o cache) e voltam ao `redirect`.
+- **Expiração**: qualquer 401 revalida a sessão. Se ela acabou, caem o token e o cache sob
+  `['user']`, um aviso aparece e o guard leva ao login com o caminho de volta. O storage privado do
+  usuário fica, para ele retomar; entrar com outra conta apaga o dos demais.
+- **Logout**: `POST /auth/logout` (4 s; sem resposta, sai deste dispositivo mesmo assim e avisa),
+  apaga token e storage privado, `queryClient.clear()` e remonta a árvore (`key` = época da sessão).
+  A remontagem é necessária porque `clear()` solta os observers montados; ela também desmonta o
+  `RealtimeProvider`, que remove os listeners e chama `socket.disconnect()`.
+- **Outra aba**: o evento `storage` do token limpa o cache e roda o guard de novo. O db mock também
+  segue o `storage`: cada aba tem o seu "servidor" sobre o mesmo storage e, sem isso, a sessão
+  criada numa aba seria desconhecida (401) nas outras. Eventos do socket não atravessam abas.
+- Falha de rede ou 5xx ao verificar a sessão não vira "visitante": o token fica e um aviso oferece
+  nova tentativa. Resposta de uma sessão anterior é descartada (401 tardio, carrinho, perfil).
+- **Formulários** (react-hook-form + zod): usam os schemas dos contratos; `fieldErrors` da API vão
+  para os campos e o resto vira alerta do formulário. Refetch não sobrescreve campo editado.
+- O carrinho do visitante continua no dispositivo após o login; o merge é da Fase 5.
 
 ## Dinheiro
 
@@ -180,6 +189,10 @@ a tela abre com skeletons e cada seção cuida do próprio erro.
 | Favoritar / desfavoritar      | otimista em `favorites`; rollback só do item; invalida `favorites` ao fim da última   |
 | Adicionar ao carrinho (conta) | grava `cart` com a resposta; invalida `quote`; em erro, invalida o detalhe do NFT     |
 | `nft.updated`                 | patch versionado + invalidação de catálogo e detalhe (ordem, filtros e facetas mudam) |
+| Perfil e avatar               | grava `profile` com a resposta; invalida `session` (nome e avatar do header)          |
+| Salvar carteira               | grava em `wallets` com a resposta; invalida `wallets` (também em erro: 409 de versão) |
+| Login / cadastro              | remove `['user']` e grava `session`                                                   |
+| Logout                        | `clear()` e grava `session = null`                                                    |
 | 401 em qualquer chamada       | invalida `session`                                                                    |
 
 ## UI e design system
@@ -201,31 +214,39 @@ a tela abre com skeletons e cada seção cuida do próprio erro.
 
 ### Desvios do Figma
 
-| Item                            | Figma                             | Implementado                                                          | Motivo                                                       |
-| ------------------------------- | --------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Escala tipográfica              | ~60 variações                     | 10 tokens (`display` 43/70 … `2xs` 10)                                | Consistência; orientação do FIGMA.md                         |
-| Texto de erro                   | `#ED1B2E`                         | `#FF4D5C` para texto (o vermelho original segue em fundos)            | 4,39:1 sobre ink; o novo dá 5,9:1                            |
-| Ícones                          | Iconly (Curved)                   | lucide-react                                                          | Já vem com o shadcn                                          |
-| Ícones do footer                | Letras "W", "C", "D" nos círculos | ShieldCheck, Palette, BellRing                                        | Parecem glifos de ícone faltando                             |
-| Redes sociais                   | Ícones do pacote                  | Paths do simple-icons (CC0) inline; LinkedIn desenhado à mão          | simple-icons removeu o LinkedIn; inline evita 5 MB no bundle |
-| Menu do header                  | Desalinhado com o logo            | Centralizado verticalmente; ativo com barra de 3px sobre o divisor    | Problema conhecido do layout                                 |
-| Divisor do header               | —                                 | token `border-soft`                                                   | Tom mais próximo do PNG                                      |
-| Navegação mobile                | Só tab bar inferior               | Tab bar **e** barra superior (logo, busca, carrinho, menu) com drawer | Acesso a Criadores/Aprenda/Carteiras e ao login no mobile    |
-| Botão central da tab bar (scan) | Ação de scan                      | Toast "em breve"                                                      | Fora do escopo                                               |
-| Busca no desktop                | Só o ícone no header              | Campo acima da grade; o ícone leva o foco até ele                     | O layout não desenha o campo                                 |
-| Título do hero no mobile        | "Seja dono da cultura digital"    | Mesmo título do desktop, no card do mobile                            | Um único `h1`                                                |
-| Destaques do hero               | 3 pontos sem estado               | 3 botões; o ativo é mais largo; sem autoplay                          | Teclado e WCAG 2.2.2                                         |
-| Filtros                         | Uma linha colorida                | Checkbox (várias opções) com ícone de confirmação                     | Filtros combináveis; estado não só por cor                   |
-| Grade do catálogo               | Cards irregulares                 | Frame 206 em todos; 3 colunas a partir de 768px                       | Problema conhecido do layout                                 |
-| Ações no hover do card          | Carrinho, favoritar, ver          | Favoritar; o card inteiro leva ao detalhe                             | Comprar exige escolher a edição                              |
-| Preço na faixa                  | "0,02 - 12,30"                    | "0.02 - 12.30"                                                        | Mesmo separador dos outros preços                            |
-| Contrato e direitos autorais    | Textos trocados                   | Cada texto no seu rótulo, com dados da API                            | Erro do layout                                               |
-| Galeria do detalhe              | 4 miniaturas iguais               | As imagens que a API devolve (2)                                      | Sem repetir dado falso                                       |
-| Carrinho no detalhe (desktop)   | Só Comprar e Favoritar            | Botão extra só para adicionar, como no mobile                         | Continuar navegando                                          |
-| Mais desta coleção              | Carrossel com pontos              | Até 5 cards (4 no mobile), sem carrossel                              | Cabe na linha                                                |
-| Comentários e blog              | Conteúdo não definido             | Nota média; "Ler mais" mostra "em breve"                              | Fora do escopo                                               |
-| Detalhe no mobile               | Imagem sob o painel               | Painel depois da imagem e das miniaturas; barra de compra fixa        | A arte inteira fica visível                                  |
-| Gutter mobile                   | 24px                              | 24px (`container-page`)                                               | —                                                            |
+| Item                            | Figma                             | Implementado                                                                 | Motivo                                                            |
+| ------------------------------- | --------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Escala tipográfica              | ~60 variações                     | 10 tokens (`display` 43/70 … `2xs` 10)                                       | Consistência; orientação do FIGMA.md                              |
+| Texto de erro                   | `#ED1B2E`                         | `#FF4D5C` para texto (o vermelho original segue em fundos)                   | 4,39:1 sobre ink; o novo dá 5,9:1                                 |
+| Ícones                          | Iconly (Curved)                   | lucide-react                                                                 | Já vem com o shadcn                                               |
+| Ícones do footer                | Letras "W", "C", "D" nos círculos | ShieldCheck, Palette, BellRing                                               | Parecem glifos de ícone faltando                                  |
+| Redes sociais                   | Ícones do pacote                  | Paths do simple-icons (CC0) inline; LinkedIn desenhado à mão                 | simple-icons removeu o LinkedIn; inline evita 5 MB no bundle      |
+| Menu do header                  | Desalinhado com o logo            | Centralizado verticalmente; ativo com barra de 3px sobre o divisor           | Problema conhecido do layout                                      |
+| Divisor do header               | —                                 | token `border-soft`                                                          | Tom mais próximo do PNG                                           |
+| Navegação mobile                | Só tab bar inferior               | Tab bar **e** barra superior (logo, busca, carrinho, menu) com drawer        | Acesso a Criadores/Aprenda/Carteiras e ao login no mobile         |
+| Botão central da tab bar (scan) | Ação de scan                      | Toast "em breve"                                                             | Fora do escopo                                                    |
+| Busca no desktop                | Só o ícone no header              | Campo acima da grade; o ícone leva o foco até ele                            | O layout não desenha o campo                                      |
+| Título do hero no mobile        | "Seja dono da cultura digital"    | Mesmo título do desktop, no card do mobile                                   | Um único `h1`                                                     |
+| Destaques do hero               | 3 pontos sem estado               | 3 botões; o ativo é mais largo; sem autoplay                                 | Teclado e WCAG 2.2.2                                              |
+| Filtros                         | Uma linha colorida                | Checkbox (várias opções) com ícone de confirmação                            | Filtros combináveis; estado não só por cor                        |
+| Grade do catálogo               | Cards irregulares                 | Frame 206 em todos; 3 colunas a partir de 768px                              | Problema conhecido do layout                                      |
+| Ações no hover do card          | Carrinho, favoritar, ver          | Favoritar; o card inteiro leva ao detalhe                                    | Comprar exige escolher a edição                                   |
+| Preço na faixa                  | "0,02 - 12,30"                    | "0.02 - 12.30"                                                               | Mesmo separador dos outros preços                                 |
+| Contrato e direitos autorais    | Textos trocados                   | Cada texto no seu rótulo, com dados da API                                   | Erro do layout                                                    |
+| Galeria do detalhe              | 4 miniaturas iguais               | As imagens que a API devolve (2)                                             | Sem repetir dado falso                                            |
+| Carrinho no detalhe (desktop)   | Só Comprar e Favoritar            | Botão extra só para adicionar, como no mobile                                | Continuar navegando                                               |
+| Mais desta coleção              | Carrossel com pontos              | Até 5 cards (4 no mobile), sem carrossel                                     | Cabe na linha                                                     |
+| Comentários e blog              | Conteúdo não definido             | Nota média; "Ler mais" mostra "em breve"                                     | Fora do escopo                                                    |
+| Detalhe no mobile               | Imagem sob o painel               | Painel depois da imagem e das miniaturas; barra de compra fixa               | A arte inteira fica visível                                       |
+| Login e cadastro                | Modal sem backdrop                | Dialog com backdrop de 60%; tela cheia no mobile, com botão de fechar        | Problema conhecido do layout; saída sem login                     |
+| Campos do login e do cadastro   | Só placeholder                    | Placeholder + label para leitores de tela                                    | Acessibilidade                                                    |
+| Ícone do Facebook               | "f" solto                         | Marca oficial atual                                                          | Mesmo path do footer                                              |
+| Botão Entrar com sessão         | Sempre "Entrar"                   | Nome (e avatar) do usuário, leva ao perfil                                   | O layout não desenha o estado logado                              |
+| Nome ENS e apelido no perfil    | Obrigatórios                      | Opcionais                                                                    | O contrato aceita nulo; não travar a troca de senha de conta nova |
+| Salvar do perfil                | Um botão                          | Um botão, duas requisições (dados e senha); o avatar salva na escolha        | Endpoints separados                                               |
+| Perfil e carteiras no mobile    | Sem frame                         | Menu lateral vira faixa rolável; campos em uma coluna                        | Adaptação                                                         |
+| Carteira secundária             | "Adicionar"                       | Adicionar/Editar/Cancelar abrem o formulário; "Igual à principal" é checkbox | Estados não desenhados                                            |
+| Gutter mobile                   | 24px                              | 24px (`container-page`)                                                      | —                                                                 |
 
 ## Limitações conhecidas _(fase 10)_
 

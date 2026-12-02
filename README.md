@@ -6,8 +6,8 @@ Desafio frontend (enunciado em [`docs/CHALLENGE.md`](docs/CHALLENGE.md), plano e
 
 **Aplicação publicada:** https://teste-jungle-gilt.vercel.app
 
-> Fases 0–2 entregues: fundação, design system, contratos, mocks e tempo real. As telas de
-> catálogo, conta e compra entram nas fases 3–7.
+> Fases 0–4 e 7 entregues: fundação, design system, contratos, mocks, tempo real, catálogo, sessão,
+> perfil e carteiras. Carrinho e compra entram nas fases 5–6.
 
 ## Requisitos
 
