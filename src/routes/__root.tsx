@@ -1,18 +1,19 @@
-import type { QueryClient } from '@tanstack/react-query'
+import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import {
   createRootRouteWithContext,
   HeadContent,
   Outlet,
   useLocation,
+  useRouter,
 } from '@tanstack/react-router'
-import { lazy, Suspense } from 'react'
+import { Fragment, lazy, Suspense, useEffect } from 'react'
 
 import { MobileTabBar } from '@/shared/layout/mobile-tab-bar'
 import { SessionErrorBanner } from '@/shared/layout/session-error-banner'
 import { SiteFooter } from '@/shared/layout/site-footer'
 import { SiteHeader } from '@/shared/layout/site-header'
 import { RealtimeProvider } from '@/shared/realtime/provider'
-import { useSession } from '@/shared/session'
+import { useSession, useSessionEpoch, watchOtherTabs } from '@/shared/session'
 import { Toaster } from '@/shared/ui/sonner'
 
 export interface RouterContext {
@@ -30,6 +31,10 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 function RootLayout() {
   const { session } = useSession()
+  const epoch = useSessionEpoch()
+  const qc = useQueryClient()
+  const router = useRouter()
+  useEffect(() => watchOtherTabs(qc, () => void router.invalidate()), [qc, router])
   // The detail screen has its own bottom bar on phones (Figma), instead of the tab bar.
   const isDetail = useLocation({ select: (l) => l.pathname.startsWith('/nft/') })
   return (
@@ -41,16 +46,18 @@ function RootLayout() {
       >
         Pular para o conteúdo
       </a>
-      <div className="flex min-h-dvh flex-col">
-        <SiteHeader />
-        <SessionErrorBanner />
-        <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">
-          <Outlet />
-        </main>
-        <SiteFooter />
-      </div>
-      {isDetail ? null : <MobileTabBar />}
-      <RealtimeProvider session={session && { token: session.token, userId: session.user.id }} />
+      <Fragment key={epoch}>
+        <div className="flex min-h-dvh flex-col">
+          <SiteHeader />
+          <SessionErrorBanner />
+          <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">
+            <Outlet />
+          </main>
+          <SiteFooter />
+        </div>
+        {isDetail ? null : <MobileTabBar />}
+        <RealtimeProvider session={session && { token: session.token, userId: session.user.id }} />
+      </Fragment>
       <Toaster />
       <Suspense>
         <Devtools />

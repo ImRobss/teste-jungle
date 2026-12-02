@@ -1,16 +1,21 @@
 import { useQuery } from '@tanstack/react-query'
-import { getRouteApi } from '@tanstack/react-router'
+import { useMatch, useNavigate } from '@tanstack/react-router'
 import { useCallback } from 'react'
 
 import { nftListQuery } from './api'
 import { keepHash, toListParams, withFilter, type CatalogSearch } from './search'
 
-const route = getRouteApi('/')
+const NO_SEARCH: CatalogSearch = {}
+
+/** The home is also drawn behind the login dialog, where the URL has no catalog state. */
+function useHomeSearch(): CatalogSearch {
+  return useMatch({ from: '/', shouldThrow: false, select: (m) => m.search }) ?? NO_SEARCH
+}
 
 /** Catalog state lives in the URL; this reads it and writes it (one history entry per change). */
 export function useCatalogSearch() {
-  const search = route.useSearch()
-  const navigate = route.useNavigate()
+  const search = useHomeSearch()
+  const navigate = useNavigate({ from: '/' })
 
   const setFilter = useCallback(
     (patch: CatalogSearch | ((prev: CatalogSearch) => CatalogSearch)) =>
@@ -37,5 +42,5 @@ export function useCatalogSearch() {
 }
 
 export function useCatalogList() {
-  return useQuery(nftListQuery(toListParams(route.useSearch())))
+  return useQuery(nftListQuery(toListParams(useHomeSearch())))
 }

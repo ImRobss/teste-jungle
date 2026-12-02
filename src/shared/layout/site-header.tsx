@@ -1,10 +1,10 @@
 import { Link } from '@tanstack/react-router'
-import { LogIn, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 
 import { comingSoon } from '@/shared/lib/coming-soon'
 import { cn } from '@/shared/lib/utils'
-import { Button } from '@/shared/ui/button'
 
+import { AccountLink } from './account-link'
 import { CartLink } from './cart-link'
 import { Logo } from './logo'
 import { MobileDrawer } from './mobile-drawer'
@@ -69,12 +69,7 @@ export function SiteHeader() {
               <Search className="size-6" aria-hidden="true" strokeWidth={1.75} />
             </Link>
             <CartLink />
-            <Button asChild size="sm" className="hidden h-[34px] px-3 text-base lg:inline-flex">
-              <Link to="/login">
-                <LogIn className="size-5" aria-hidden="true" />
-                Entrar
-              </Link>
-            </Button>
+            <AccountLink className="hidden h-[34px] px-3 text-base lg:inline-flex" />
             <MobileDrawer />
           </div>
         </div>

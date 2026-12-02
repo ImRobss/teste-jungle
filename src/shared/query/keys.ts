@@ -64,6 +64,8 @@ export const queryKeys = {
  */
 export const storageKeys = {
   guestCart: 'kurio:guest:cart',
+  /** Prefix of every user's private storage. */
+  userPrefix: 'kurio:user:',
   /** Private, per-user storage (e.g. pending Idempotency-Key). Cleared on logout. */
   user: (userId: UserId, name: string) => `kurio:user:${userId}:${name}`,
 } as const

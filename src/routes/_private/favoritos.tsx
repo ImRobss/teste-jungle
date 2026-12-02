@@ -1,32 +1,21 @@
 import { useQuery } from '@tanstack/react-query'
-import { createFileRoute, Link, redirect, useRouter } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { Heart } from 'lucide-react'
-import { useEffect } from 'react'
 
 import { NftCard, nftGridClass } from '@/features/catalog/components/nft-card'
 import { NftGridSkeleton } from '@/features/catalog/components/nft-card-skeleton'
 import { favoritesQuery } from '@/features/favorites/api'
-import { sessionQuery, useSession } from '@/shared/session'
+import { useSession } from '@/shared/session'
 import { Button } from '@/shared/ui/button'
 import { ErrorState } from '@/shared/ui/error-state'
 
-export const Route = createFileRoute('/favoritos')({
-  beforeLoad: async ({ context: { queryClient }, location }) => {
-    const session = await queryClient.query({ ...sessionQuery(), staleTime: 'static' })
-    if (!session) redirect({ to: '/login', search: { redirect: location.href }, throw: true })
-  },
+export const Route = createFileRoute('/_private/favoritos')({
   head: () => ({ meta: [{ title: 'Favoritos · Kurio' }] }),
   component: FavoritesPage,
 })
 
 function FavoritesPage() {
-  const { session, status } = useSession()
-  const router = useRouter()
-  const ended = status === 'ready' && session === null
-  // The session ended while the page was open: run the guard (`beforeLoad`) again.
-  useEffect(() => {
-    if (ended) void router.invalidate()
-  }, [ended, router])
+  const { session } = useSession()
   if (!session) return null
   return (
     <section className="container-page py-8 lg:py-12" aria-labelledby="page-title">

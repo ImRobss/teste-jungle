@@ -11,7 +11,8 @@ import { parseTimeoutMs } from './timeout'
  * cancelled (out-of-order responses, PLANO §2.2).
  *
  * Errors are normalised to `ApiRequestError` (the `{ code, message, fieldErrors }`
- * envelope + status). The 401 → login redirect is added in phase 3.
+ * envelope + status). A 401 revalidates the session (src/app/query-client.ts) and the private
+ * routes send the user to the login.
  * No mock data here: MSW intercepts at the network layer.
  */
 export const apiClient = axios.create({

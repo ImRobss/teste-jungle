@@ -1,9 +1,10 @@
 import { Link } from '@tanstack/react-router'
-import { LogIn, Menu } from 'lucide-react'
+import { LogOut, Menu } from 'lucide-react'
 import { useState } from 'react'
 
 import { comingSoon } from '@/shared/lib/coming-soon'
 import { cn } from '@/shared/lib/utils'
+import { useLogout, useSession } from '@/shared/session'
 import { Button } from '@/shared/ui/button'
 import { Separator } from '@/shared/ui/separator'
 import {
@@ -15,6 +16,7 @@ import {
   SheetTrigger,
 } from '@/shared/ui/sheet'
 
+import { AccountLink } from './account-link'
 import { accountNav, isComingSoon, mainNav, type NavLinkItem } from './nav'
 
 const rowClass =
@@ -27,6 +29,8 @@ const rowClass =
 export function MobileDrawer() {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
+  const { session } = useSession()
+  const { logout, pending } = useLogout()
 
   const links: NavLinkItem[] = [
     ...mainNav.filter((item): item is NavLinkItem => !isComingSoon(item)),
@@ -98,13 +102,14 @@ export function MobileDrawer() {
           </ul>
         </nav>
 
-        <div className="border-t border-border p-4">
-          <Button asChild className="w-full">
-            <Link to="/login" onClick={close}>
-              <LogIn className="size-5" aria-hidden="true" />
-              Entrar
-            </Link>
-          </Button>
+        <div className="flex flex-col gap-2 border-t border-border p-4">
+          <AccountLink className="h-10 w-full text-sm" onClick={close} />
+          {session ? (
+            <Button variant="outline" disabled={pending} onClick={logout}>
+              <LogOut className="size-5" aria-hidden="true" />
+              {pending ? 'Saindo…' : 'Sair'}
+            </Button>
+          ) : null}
         </div>
       </SheetContent>
     </Sheet>

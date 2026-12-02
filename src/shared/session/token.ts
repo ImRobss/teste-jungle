@@ -27,4 +27,13 @@ export const sessionToken = {
       // ignore
     }
   },
+  /** Another tab changed the token (`storage` events never fire in the tab that wrote). */
+  onExternalChange(listener: () => void): () => void {
+    const onStorage = (e: StorageEvent) => {
+      // `key: null` = the whole storage was cleared.
+      if (e.key === null || (e.key === TOKEN_KEY && e.oldValue !== e.newValue)) listener()
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  },
 }
