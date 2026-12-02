@@ -56,6 +56,29 @@ function previousState(
   return known.get(e.resource.id) ?? null
 }
 
+/** Newest version of the NFT that REST (or an event) already put in the cache; -1 = unknown. */
+function cachedNftVersion(qc: QueryClient, id: string, userId: string | null): number {
+  const versions = [qc.getQueryData<Nft>(queryKeys.nft.detail(id))?.version ?? -1]
+  const addFrom = (items: { id: string; version: number }[] | undefined) => {
+    for (const item of items ?? []) if (item.id === id) versions.push(item.version)
+  }
+  for (const [, list] of qc.getQueriesData<NftListResponse>({
+    queryKey: queryKeys.catalog.all(),
+  })) {
+    addFrom(list?.items)
+  }
+  if (userId) {
+    const user = queryKeys.user(userId)
+    addFrom(qc.getQueryData<FavoritesResponse>(user.favorites())?.items)
+    addFrom(
+      qc
+        .getQueryData<Cart>(user.cart())
+        ?.items.map((i) => ({ id: i.nftId, version: i.nft.version })),
+    )
+  }
+  return Math.max(...versions)
+}
+
 export function describeNftChange(
   e: NftUpdatedEvent,
   before: { price: string; available: number } | null,
@@ -79,6 +102,9 @@ export function applyNftUpdated(
   userId: string | null,
   known: KnownNftState = new Map(),
 ): string | null {
+  // Older than what REST already returned: announcing it would report a change that never happened.
+  if (e.version < cachedNftVersion(qc, e.resource.id, userId)) return null
+
   const message = describeNftChange(e, previousState(qc, e, known))
   known.set(e.resource.id, { price: e.data.price, available: e.data.available })
 

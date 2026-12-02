@@ -78,6 +78,20 @@ test.describe('tempo real via Socket.IO', () => {
     await expect(announcer).not.toContainText('0.01')
   })
 
+  test('[10] evento antigo como primeiro evento não gera aviso', async ({ page, mock }) => {
+    // The catalog is on screen: REST already gave the current version.
+    await expect(page.getByTestId('nft-grid').getByRole('article').first()).toBeVisible()
+    await page.goto(`/nft/${NFT_ID}`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Emerald Ape #042')
+    await expect(page.getByTestId('realtime-status')).toHaveAttribute('data-status', 'connected')
+    await mock.emitStale(NFT_ID)
+    // Same socket, in order: had the old one been announced, this would be announcement #2.
+    await mock.updateNft(NFT_ID, { price: '1.29' })
+    const announcer = page.getByTestId('realtime-announcer')
+    await expect(announcer).toHaveText(/mudou de 1\.19 ETH para 1\.29 ETH/)
+    await expect(announcer).toHaveAttribute('data-seq', '1')
+  })
+
   test('[10] queda do socket: avisa, reconecta e volta a receber eventos', async ({
     page,
     mock,
