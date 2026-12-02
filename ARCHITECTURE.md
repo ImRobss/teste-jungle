@@ -1,6 +1,6 @@
 # Arquitetura
 
-> Cobre as Fases 0–2. As seções marcadas com _(fase N)_ são preenchidas quando a fase é entregue.
+> Cobre as Fases 0–2 e 4. As seções marcadas com _(fase N)_ são preenchidas quando a fase é entregue.
 
 ## Visão geral
 
@@ -128,6 +128,12 @@ sob `['user', userId, …]`, então dois usuários nunca compartilham entrada de
 `removeQueries({ queryKey: queryKeys.user(id).all })` derruba tudo de um usuário. Chaves de
 storage privado seguem o mesmo escopo (`storageKeys.user(userId, name)`).
 
+A Fase 4 antecipou só a base que os favoritos exigem (`src/shared/session`): token no
+`localStorage`, header `Authorization` no `apiClient`, `GET /auth/session` como query e socket
+autenticado. Qualquer 401 revalida a sessão (`src/app/query-client.ts`); se ela acabou, o token
+e todo o cache sob `['user']` são descartados. `/favoritos` usa `beforeLoad` e volta para
+`/login?redirect=…`. Formulários de login/cadastro e logout são da Fase 3.
+
 ## Dinheiro
 
 ETH trafega como **string decimal** (API ⇄ cache ⇄ UI). Contas e formatação ficam em
@@ -136,13 +142,39 @@ ETH trafega como **string decimal** (API ⇄ cache ⇄ UI). Contas e formataçã
 Formatação usa `.` como separador decimal, igual aos rótulos de preço do Figma ("1.19 ETH").
 Testes unitários: `pnpm test:unit`.
 
+## Catálogo e detalhe
+
+- **URL como estado**: busca, filtros, preço, vitrine, ordenação e página ficam nos search params
+  (`src/features/catalog/search.ts`, zod). Valor ausente = padrão (`page 1`, `sort recent`);
+  valor inválido cai no padrão. `src/app/search-params.ts` troca o parser do Router, que
+  transformaria `minPrice=1.10` em `number`: aqui tudo continua string.
+- Toda mudança de filtro cria uma entrada no histórico e volta para a página 1. Busca com
+  debounce de 300 ms.
+- **Respostas fora de ordem**: a query key contém todos os parâmetros e o `signal` do Query vai
+  para o Axios, então a requisição anterior é cancelada. `keepPreviousData` mantém a grade
+  (esmaecida, com "Atualizando…") durante a troca.
+- **Detalhe**: edição inicial = primeira com estoque; quantidade limitada por
+  `min(available, maxPerOrder)` e derivada no render, então um `nft.updated` que reduz o estoque
+  ajusta a tela. Se a edição escolhida esgota, a tela avisa e trava a compra.
+- **Comprar** adiciona ao carrinho e vai para `/carrinho`. Visitante: só referências (NFT, edição,
+  quantidade) em `localStorage`; o merge no login é da Fase 5.
+
 ## Carrinho, cotação e checkout _(fases 5–6)_
 
 ## Cache, retries e sincronização REST × socket _(fases 2–6)_
 
 Defaults atuais (`src/app/query-client.ts`): `staleTime` 30 s, `gcTime` 5 min, 1 retry em
-queries e nenhum em mutations, sem refetch on focus. O Router usa `defaultPreload: 'intent'`
-com `defaultPreloadStaleTime: 0` para deixar a frescura dos dados com o Query.
+queries (nunca em 4xx) e nenhum em mutations, sem refetch on focus. A listagem do catálogo não
+tem retry automático: a falha aparece na hora com "Tentar novamente". O Router usa `defaultPreload: 'intent'`
+com `defaultPreloadStaleTime: 0` para deixar a frescura dos dados com o Query. Os loaders disparam as queries sem esperar por elas:
+a tela abre com skeletons e cada seção cuida do próprio erro.
+
+| Mutation / evento             | Cache                                                                                 |
+| ----------------------------- | ------------------------------------------------------------------------------------- |
+| Favoritar / desfavoritar      | otimista em `favorites`; rollback só do item; invalida `favorites` ao fim da última   |
+| Adicionar ao carrinho (conta) | grava `cart` com a resposta; invalida `quote`; em erro, invalida o detalhe do NFT     |
+| `nft.updated`                 | patch versionado + invalidação de catálogo e detalhe (ordem, filtros e facetas mudam) |
+| 401 em qualquer chamada       | invalida `session`                                                                    |
 
 ## UI e design system
 
@@ -174,6 +206,19 @@ com `defaultPreloadStaleTime: 0` para deixar a frescura dos dados com o Query.
 | Divisor do header               | —                                 | token `border-soft`                                                   | Tom mais próximo do PNG                                      |
 | Navegação mobile                | Só tab bar inferior               | Tab bar **e** barra superior (logo, busca, carrinho, menu) com drawer | Acesso a Criadores/Aprenda/Carteiras e ao login no mobile    |
 | Botão central da tab bar (scan) | Ação de scan                      | Toast "em breve"                                                      | Fora do escopo                                               |
+| Busca no desktop                | Só o ícone no header              | Campo acima da grade; o ícone leva o foco até ele                     | O layout não desenha o campo                                 |
+| Título do hero no mobile        | "Seja dono da cultura digital"    | Mesmo título do desktop, no card do mobile                            | Um único `h1`                                                |
+| Destaques do hero               | 3 pontos sem estado               | 3 botões; o ativo é mais largo; sem autoplay                          | Teclado e WCAG 2.2.2                                         |
+| Filtros                         | Uma linha colorida                | Checkbox (várias opções) com ícone de confirmação                     | Filtros combináveis; estado não só por cor                   |
+| Grade do catálogo               | Cards irregulares                 | Frame 206 em todos; 3 colunas a partir de 768px                       | Problema conhecido do layout                                 |
+| Ações no hover do card          | Carrinho, favoritar, ver          | Favoritar; o card inteiro leva ao detalhe                             | Comprar exige escolher a edição                              |
+| Preço na faixa                  | "0,02 - 12,30"                    | "0.02 - 12.30"                                                        | Mesmo separador dos outros preços                            |
+| Contrato e direitos autorais    | Textos trocados                   | Cada texto no seu rótulo, com dados da API                            | Erro do layout                                               |
+| Galeria do detalhe              | 4 miniaturas iguais               | As imagens que a API devolve (2)                                      | Sem repetir dado falso                                       |
+| Carrinho no detalhe (desktop)   | Só Comprar e Favoritar            | Botão extra só para adicionar, como no mobile                         | Continuar navegando                                          |
+| Mais desta coleção              | Carrossel com pontos              | Até 5 cards (4 no mobile), sem carrossel                              | Cabe na linha                                                |
+| Comentários e blog              | Conteúdo não definido             | Nota média; "Ler mais" mostra "em breve"                              | Fora do escopo                                               |
+| Detalhe no mobile               | Imagem sob o painel               | Painel depois da imagem e das miniaturas; barra de compra fixa        | A arte inteira fica visível                                  |
 | Gutter mobile                   | 24px                              | 24px (`container-page`)                                               | —                                                            |
 
 ## Limitações conhecidas _(fase 10)_
