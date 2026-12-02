@@ -6,6 +6,7 @@ import { apiClient } from '@/shared/api'
 import { apiPaths } from '@/shared/contracts'
 
 import { endSession } from './lifecycle'
+import { askBeforeLogout } from './logout-guard'
 
 const LOGOUT_TIMEOUT_MS = 4000
 
@@ -29,5 +30,5 @@ export function useLogout() {
       }
     },
   })
-  return { logout: () => mutation.mutate(), pending: mutation.isPending }
+  return { logout: () => askBeforeLogout(() => mutation.mutate()), pending: mutation.isPending }
 }

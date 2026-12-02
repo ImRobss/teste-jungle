@@ -64,5 +64,6 @@ export function isCurrentSession(session: Session): boolean {
 
 export { requireSession } from './guard'
 export { startSession, useSessionEpoch, watchOtherTabs } from './lifecycle'
+export { setLogoutGuard } from './logout-guard'
 export { sessionToken } from './token'
 export { useLogout } from './use-logout'

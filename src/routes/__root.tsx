@@ -9,6 +9,7 @@ import {
 import { Fragment, lazy, Suspense, useEffect } from 'react'
 
 import { useCartRefs } from '@/features/cart/hooks'
+import { LogoutWarning } from '@/features/orders/components/logout-warning'
 import { useRealtimeFeedback } from '@/features/orders/use-realtime-feedback'
 import { MobileTabBar } from '@/shared/layout/mobile-tab-bar'
 import { SessionErrorBanner } from '@/shared/layout/session-error-banner'
@@ -59,6 +60,7 @@ function RootLayout() {
           </main>
           <SiteFooter />
         </div>
+        {session ? <LogoutWarning userId={session.user.id} /> : null}
         {isDetail ? null : <MobileTabBar />}
         <RealtimeProvider
           session={session && { token: session.token, userId: session.user.id }}

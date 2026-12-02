@@ -105,7 +105,14 @@ export function MobileDrawer() {
         <div className="flex flex-col gap-2 border-t border-border p-4">
           <AccountLink className="h-10 w-full text-sm" onClick={close} />
           {session ? (
-            <Button variant="outline" disabled={pending} onClick={logout}>
+            <Button
+              variant="outline"
+              disabled={pending}
+              onClick={() => {
+                close()
+                logout()
+              }}
+            >
               <LogOut className="size-5" aria-hidden="true" />
               {pending ? 'Saindo…' : 'Sair'}
             </Button>
