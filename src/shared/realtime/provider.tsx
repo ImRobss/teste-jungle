@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { WifiOff } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Socket } from 'socket.io-client'
 
 import {
@@ -8,6 +8,8 @@ import {
   NftUpdatedEventSchema,
   ORDER_UPDATED,
   OrderUpdatedEventSchema,
+  type NftUpdatedEvent,
+  type OrderUpdatedEvent,
 } from '@/shared/contracts'
 
 import { applyNftUpdated, applyOrderUpdated, reconcile, type KnownNftState } from './bindings'
@@ -50,9 +52,14 @@ const STATUS_WARNING: Partial<Record<RealtimeStatus, string>> = {
  */
 export function RealtimeProvider({
   session,
+  onNftChange,
+  onOrderChange,
   children,
 }: {
   session: RealtimeSession | null
+  /** Called after the cache was updated, only for accepted events with a visible change. */
+  onNftChange?: (event: NftUpdatedEvent, message: string) => void
+  onOrderChange?: (event: OrderUpdatedEvent) => void
   children?: ReactNode
 }) {
   const qc = useQueryClient()
@@ -60,6 +67,11 @@ export function RealtimeProvider({
   const [announcement, setAnnouncement] = useState({ text: '', seq: 0 })
   const token = session?.token ?? null
   const userId = session?.userId ?? null
+
+  const handlers = useRef({ onNftChange, onOrderChange })
+  useEffect(() => {
+    handlers.current = { onNftChange, onOrderChange }
+  })
 
   useEffect(() => {
     const guard = createEventGuard()
@@ -97,12 +109,15 @@ export function RealtimeProvider({
       const parsed = NftUpdatedEventSchema.safeParse(payload)
       if (!parsed.success || !guard.accept(parsed.data)) return
       const message = applyNftUpdated(qc, parsed.data, userId, known)
-      if (message) announce(message)
+      if (!message) return
+      announce(message)
+      handlers.current.onNftChange?.(parsed.data, message)
     }
     const onOrder = (payload: unknown) => {
       const parsed = OrderUpdatedEventSchema.safeParse(payload)
       if (!parsed.success || parsed.data.userId !== userId || !guard.accept(parsed.data)) return
       applyOrderUpdated(qc, parsed.data, userId)
+      handlers.current.onOrderChange?.(parsed.data)
     }
 
     // Loaded on demand: engine.io-client captures `globalThis.WebSocket` when its module is

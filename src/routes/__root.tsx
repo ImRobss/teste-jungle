@@ -8,6 +8,8 @@ import {
 } from '@tanstack/react-router'
 import { Fragment, lazy, Suspense, useEffect } from 'react'
 
+import { useCartRefs } from '@/features/cart/hooks'
+import { useRealtimeFeedback } from '@/features/orders/use-realtime-feedback'
 import { MobileTabBar } from '@/shared/layout/mobile-tab-bar'
 import { SessionErrorBanner } from '@/shared/layout/session-error-banner'
 import { SiteFooter } from '@/shared/layout/site-footer'
@@ -37,6 +39,8 @@ function RootLayout() {
   useEffect(() => watchOtherTabs(qc, () => void router.invalidate()), [qc, router])
   // The detail screen has its own bottom bar on phones (Figma), instead of the tab bar.
   const isDetail = useLocation({ select: (l) => l.pathname.startsWith('/nft/') })
+  const cart = useCartRefs()
+  const feedback = useRealtimeFeedback(session?.user.id ?? null, cart)
   return (
     <>
       <HeadContent />
@@ -48,7 +52,7 @@ function RootLayout() {
       </a>
       <Fragment key={epoch}>
         <div className="flex min-h-dvh flex-col">
-          <SiteHeader />
+          <SiteHeader cartCount={cart?.reduce((total, l) => total + l.quantity, 0)} />
           <SessionErrorBanner />
           <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">
             <Outlet />
@@ -56,7 +60,10 @@ function RootLayout() {
           <SiteFooter />
         </div>
         {isDetail ? null : <MobileTabBar />}
-        <RealtimeProvider session={session && { token: session.token, userId: session.user.id }} />
+        <RealtimeProvider
+          session={session && { token: session.token, userId: session.user.id }}
+          {...feedback}
+        />
       </Fragment>
       <Toaster />
       <Suspense>

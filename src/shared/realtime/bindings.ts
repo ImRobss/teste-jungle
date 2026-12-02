@@ -142,6 +142,7 @@ export function applyOrderUpdated(
 export function reconcile(qc: QueryClient, userId: string | null) {
   void qc.invalidateQueries({ queryKey: queryKeys.catalog.all(), refetchType: 'active' })
   void qc.invalidateQueries({ queryKey: queryKeys.nft.all(), refetchType: 'active' })
+  void qc.invalidateQueries({ queryKey: queryKeys.guestQuote.all(), refetchType: 'active' })
   if (userId)
     void qc.invalidateQueries({ queryKey: queryKeys.user(userId).all, refetchType: 'active' })
 }
