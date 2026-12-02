@@ -101,7 +101,6 @@ function FeaturedBanner() {
       to="/nft/$nftId"
       params={{ nftId: nft.id }}
       className="block bg-linear-to-b from-surface-dark to-surface-card pt-5"
-      aria-label={`NFT em destaque, oferta limitada: ${nft.name}`}
     >
       <span className="block px-5 text-h2 font-bold text-text-accent uppercase">
         NFT em destaque
@@ -110,7 +109,7 @@ function FeaturedBanner() {
       <NftImage
         image={nft.image}
         sizes="310px"
-        alt=""
+        alt={nft.name}
         className="mt-2 h-[366px] w-full rounded-2xl object-cover"
       />
     </Link>

@@ -57,10 +57,13 @@ function FavoritesGrid({ userId }: { userId: string }) {
     )
   }
   return (
-    <div className={nftGridClass}>
-      {favorites.data.items.map((nft) => (
-        <NftCard key={nft.id} nft={nft} />
-      ))}
-    </div>
+    <>
+      <h2 className="sr-only">NFTs favoritos</h2>
+      <div className={nftGridClass}>
+        {favorites.data.items.map((nft) => (
+          <NftCard key={nft.id} nft={nft} />
+        ))}
+      </div>
+    </>
   )
 }

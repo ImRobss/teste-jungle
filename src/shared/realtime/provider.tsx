@@ -168,7 +168,14 @@ export function RealtimeProvider({
         {/* Alternating zero-width suffix: repeating the same text is announced again. */}
         {announcement.text + (announcement.seq % 2 ? '' : ZERO_WIDTH_SPACE)}
       </div>
-      <span className="sr-only" data-testid="realtime-status" data-status={status}>
+      {/* Readable on demand; changes that matter are announced by the alert below. */}
+      <span
+        role="status"
+        aria-live="off"
+        className="sr-only"
+        data-testid="realtime-status"
+        data-status={status}
+      >
         Tempo real: {STATUS_LABEL[status]}
       </span>
       {STATUS_WARNING[status] ? (
