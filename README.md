@@ -4,6 +4,8 @@ Desafio frontend (enunciado em [`docs/CHALLENGE.md`](docs/CHALLENGE.md), plano e
 [`docs/PLANO.md`](docs/PLANO.md)). Contratos, mocks, tempo real e desvios do Figma em
 [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
+**Aplicação publicada:** https://teste-jungle-gilt.vercel.app
+
 > Fases 0–2 entregues: fundação, design system, contratos, mocks e tempo real. As telas de
 > catálogo, conta e compra entram nas fases 3–7.
 
