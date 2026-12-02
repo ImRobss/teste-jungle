@@ -1,6 +1,6 @@
 # Arquitetura
 
-> Cobre as Fases 0–7. As seções marcadas com _(fase N)_ são preenchidas quando a fase é entregue.
+> Cobre as Fases 0–10.
 
 ## Visão geral
 
@@ -295,6 +295,47 @@ a tela abre com skeletons e cada seção cuida do próprio erro.
 | Ver no Etherscan                         | Link                              | Link + aviso de transação simulada; nome por rede                            | Não aparentar sucesso real                                        |
 | Gutter mobile                            | 24px                              | 24px (`container-page`)                                                      | —                                                                 |
 
-## Limitações conhecidas _(fase 10)_
+## Testes
 
-## Decisões (ADRs curtos) _(fase 10)_
+Os 12 cenários do enunciado estão no título dos testes (`[n]`), em Chromium desktop (1440) e
+mobile (390), contra o build de produção.
+
+- **Isolamento**: storage limpo e `reset` do db mock por teste; cenários, latência e eventos pelo
+  `window.__mock`; as verificações leem a interface, as requisições e o estado final do mock.
+- **Relógio** (`time.spec.ts`): vencimento de sessão, cotação e cupom com `page.clock`.
+- **Entre telas e contas** (`integration.spec.ts`): percurso do visitante ao recibo, troca de conta com
+  envio, recotação e fila em andamento.
+- **axe** (`a11y.spec.ts`): WCAG 2.2 A/AA e boas práticas, sem exceções, incluindo estados de erro,
+  diálogos e gavetas.
+- **Regressão visual** (`visual.spec.ts`): container oficial do Playwright, até 60 pixels diferentes
+  por tela. O limite é absoluto: um proporcional deixava passar a mudança de um botão inteiro.
+
+## Lighthouse
+
+Medianas em [`lighthouse/RESULTS.md`](lighthouse/RESULTS.md). Desktop e todas as categorias menos
+Performance mobile atingem as metas. **Performance mobile fica em 76–77** (meta 90): LCP de ~4,6 s e TBT
+de ~0,33 s. Nada é pintado antes de o MSW registrar o service worker, e os dois maiores chunks são o
+principal (672 kB, 215 kB gzip) e o do MSW no browser (488 kB, 181 kB gzip), que também respondem por quase
+todo o tempo de script. O MSW faz parte da entrega, por isso continua ativo na medição.
+
+## Limitações conhecidas
+
+- **Mock entre abas**: o banco é sincronizado por `storage`, mas a outra aba não recebe
+  `nft.updated` nem `order.updated`; uma escrita assíncrona simultânea pode se perder.
+- **Conexão da carteira**: o `POST /orders` simulado valida a carteira cadastrada, não a conexão;
+  quem exige a conexão é a tela.
+- **Uma compra por vez**: com envio sem resposta ou pedido pendente, `/pagamento` leva a essa
+  tentativa. Não há descarte, porque o pedido pode existir e descartá-lo permitiria compra duplicada.
+- **Merge com API fora do ar**: com 5xx em `/cart/merge`, o carrinho da conta mostra erro e nova
+  tentativa; os itens ficam no dispositivo.
+- **Fila de quantidades**: um refresh no meio da fila perde os cliques ainda não enviados.
+- **Zoom**: 200% é coberto pela largura equivalente (720px), não pelo zoom do navegador.
+
+## Decisões
+
+- **big.js**: ETH trafega como string decimal; `number` perderia precisão.
+- **Carrinho local + servidor**: o visitante guarda só referências; preço e total vêm sempre da API.
+- **Merge com chave por lote**: um lote sem resposta é reenviado igual; itens novos vão em outro lote.
+- **Evento mais antigo que o cache REST é descartado inteiro**: não altera a tela nem é anunciado.
+- **E2E contra o build de produção**: testa o mesmo artefato do deploy, com os mocks da demonstração.
+- **Baselines visuais em container**: cada sistema desenha o texto de um jeito.

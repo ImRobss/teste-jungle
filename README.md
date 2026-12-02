@@ -6,8 +6,8 @@ Desafio frontend (enunciado em [`docs/CHALLENGE.md`](docs/CHALLENGE.md), plano e
 
 **Aplicação publicada:** https://teste-jungle-gilt.vercel.app
 
-> Fases 0–7 entregues: fundação, design system, contratos, mocks, tempo real, catálogo, sessão,
-> carrinho, compra, perfil e carteiras.
+> Fases 0–10 entregues: fundação, design system, contratos, mocks, tempo real, catálogo, sessão,
+> carrinho, compra, perfil, carteiras e testes.
 
 ## Requisitos
 
@@ -69,6 +69,7 @@ O MSW simula a API REST e o Socket.IO no browser, com estado persistido em `loca
 | `unauthorized`           | 401 nas rotas privadas                                                                       |
 | `forbidden`              | 403 nas rotas privadas                                                                       |
 | `register-conflict`      | Cadastro retorna 409 `EMAIL_TAKEN` (cadastrar um e-mail existente também gera)               |
+| `cart-merge-error`       | O merge do carrinho no login retorna 503; os itens ficam no dispositivo                      |
 | `wallet-rejected`        | A 1ª conexão de carteira é recusada (409 `WALLET_REJECTED`); a seguinte conecta              |
 | `checkout-price-changed` | Ao confirmar, o preço do 1º item sobe 10% (`nft.updated`) e o pedido volta 409               |
 | `checkout-sold-out`      | Ao confirmar, a edição do 1º item esgota (`nft.updated`) e o pedido volta 409                |
@@ -82,17 +83,23 @@ Outros controles (`window.__mock`): `updateNft(id, { price, editions })` (emite
 
 ## Comandos
 
-| Comando                        | O que faz                                                                   |
-| ------------------------------ | --------------------------------------------------------------------------- |
-| `pnpm dev`                     | Servidor de desenvolvimento com mocks                                       |
-| `pnpm build`                   | Gera as rotas, checa tipos e faz o build de produção (com mocks)            |
-| `pnpm preview`                 | Serve o build em http://localhost:4173                                      |
-| `pnpm typecheck`               | `tsc` em modo strict                                                        |
-| `pnpm lint`                    | ESLint (typescript-eslint strict, jsx-a11y, TanStack Query/Router)          |
-| `pnpm format` / `format:check` | Prettier (com ordenação de classes Tailwind)                                |
-| `pnpm test:unit`               | Vitest (dinheiro, query keys, timeout, dedupe/versão de eventos)            |
-| `pnpm test:e2e`                | Playwright contra `build + preview`, Chromium desktop (1440) e mobile (390) |
-| `pnpm lighthouse`              | Build + Lighthouse CI (`LHCI_PRESET=mobile` para o preset mobile)           |
+| Comando                        | O que faz                                                                                                        |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                     | Servidor de desenvolvimento com mocks                                                                            |
+| `pnpm build`                   | Gera as rotas, checa tipos e faz o build de produção (com mocks)                                                 |
+| `pnpm preview`                 | Serve o build em http://localhost:4173                                                                           |
+| `pnpm typecheck`               | `tsc` em modo strict                                                                                             |
+| `pnpm lint`                    | ESLint (typescript-eslint strict, jsx-a11y, TanStack Query/Router)                                               |
+| `pnpm format` / `format:check` | Prettier (com ordenação de classes Tailwind)                                                                     |
+| `pnpm test:unit`               | Vitest (dinheiro, query keys, timeout, dedupe/versão de eventos)                                                 |
+| `pnpm test:e2e`                | Playwright contra `build + preview`, Chromium desktop (1440) e mobile (390)                                      |
+| `pnpm test:visual`             | Regressão visual no container oficial do Playwright (precisa do Docker); `--update-snapshots` refaz as baselines |
+| `pnpm lighthouse`              | Build + Lighthouse (mobile e desktop, 3 medições); medianas em `lighthouse/RESULTS.md`                           |
+
+A regressão visual compara início, detalhe, carrinho e pagamento (desktop e mobile) com
+`e2e/__screenshots__`. Ela só roda no container, porque cada sistema desenha o texto de um jeito;
+`pnpm test:e2e` não a inclui. O Playwright reaproveita um `pnpm preview` já aberto na porta 4173:
+refaça o `pnpm build` antes.
 
 Para rodar o E2E contra um deploy: `E2E_BASE_URL=https://… pnpm test:e2e`.
 O relatório HTML fica em `playwright-report/` e os traces dos testes que falharam, em `test-results/`.
