@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
+import { ApiRequestError } from '@/shared/api'
 import type { Wallet, WalletRole, WalletsResponse } from '@/shared/contracts'
 import { queryKeys } from '@/shared/query/keys'
 import { isCurrentSession, type Session } from '@/shared/session'
@@ -24,6 +25,10 @@ export function useSaveWallet(session: Session, role: WalletRole, wallet: Wallet
       )
     },
     // Also after a failure: a 409 means the list on screen is outdated.
-    onSettled: () => void qc.invalidateQueries({ queryKey }),
+    // Pending until the refetch ends, so a resend never carries the outdated `version`.
+    onSettled: async (_saved, error) => {
+      const refetch = qc.invalidateQueries({ queryKey })
+      if (error instanceof ApiRequestError && error.status === 409) await refetch
+    },
   })
 }
